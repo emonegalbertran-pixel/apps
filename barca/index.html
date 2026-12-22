@@ -5,261 +5,181 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Ajedrez">
-<meta name="theme-color" content="#f3f1ea" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#181a17" media="(prefers-color-scheme: dark)">
-<title>Mi ajedrez</title>
+<meta name="apple-mobile-web-app-title" content="Barça">
+<meta name="theme-color" content="#0b2a63">
+<title>Barça</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <style>
-:root{--bg:#f3f1ea;--card:#fff;--ink:#20231d;--soft:#61675a;--line:#dcd9cd;--acc:#3d6b4f;--on:#fff;--win:#2f7a4f;--lose:#b3261e;--l:#e9e2cc;--d:#7f9f86}
-@media (prefers-color-scheme:dark){:root{--bg:#181a17;--card:#232621;--ink:#eff0ea;--soft:#a9af9f;--line:#383c34;--acc:#8fc9a4;--on:#142018;--win:#7fd3a0;--lose:#ff9388}}
+:root{--bg:#f5f3f1;--card:#fff;--ink:#1a1d2b;--soft:#5e6275;--line:#dedbd8;--blau:#0b2a63;--grana:#a3123f;--win:#1a7548;--lose:#b3261e;--link:#1b4aa0;--me:#eaeffa}
+@media (prefers-color-scheme:dark){:root{--bg:#10131d;--card:#1b2030;--ink:#f0f1f6;--soft:#a5abc0;--line:#2f3548;--win:#69d29d;--lose:#ff8f86;--link:#9fbcff;--me:#26304c}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:560px;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 40px)}
-h1{font-size:28px;margin:0;letter-spacing:-.02em}h2{font-size:18px;margin:28px 0 6px}
-p{margin:0}.soft{color:var(--soft);font-size:14px}
-label{display:block;font-size:14px;color:var(--soft);margin-top:12px}
-input,select{font:inherit;font-size:16px;width:100%;height:46px;margin-top:4px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
-button,a.b{font:inherit;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none}
-button.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.sum{font-size:20px;font-weight:650;margin-top:8px}
-.op{padding:10px 0;border-top:1px solid var(--line)}
-.op .t{display:flex;justify-content:space-between;gap:12px}.op .t span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
-.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:7px;background:var(--line)}
-.bar i{display:block}.bar .g{background:var(--win)}.bar .p{background:var(--lose)}
-#board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;margin-top:10px;border-radius:6px;overflow:hidden;touch-action:manipulation}
-#board button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;aspect-ratio:1;cursor:pointer;font:min(10.5vw,56px)/1 "Apple Symbols","Segoe UI Symbol","Noto Sans Symbols2",sans-serif;min-width:0;overflow:hidden}
-#board .l{background:var(--l)}#board .d{background:var(--d)}
-#board .w{color:#fff;-webkit-text-stroke:1.2px #222;paint-order:stroke fill}#board .k{color:#1b1b1b}
-#board .sel{box-shadow:inset 0 0 0 4px #e0a100}#board .best{box-shadow:inset 0 0 0 5px #14753f}#board .bad{box-shadow:inset 0 0 0 5px #b3261e}
-#board button:focus-visible{outline:3px solid #0a62c4;outline-offset:-3px}
-#msg{margin-top:12px;min-height:46px}
-.goal{display:flex;gap:7px;margin:10px 0 0;align-items:center}.goal i{width:22px;height:8px;border-radius:4px;background:var(--line)}.goal i.y{background:var(--acc)}.goal span{margin-left:6px;font-size:14px;color:var(--soft)}
-#plan li{margin:8px 0}#plan ul{margin:0;padding-left:20px}#plan a{color:var(--acc)}
-#elo svg{display:block;width:100%;height:90px;margin-top:8px;overflow:visible}#elo polyline{fill:none;stroke:var(--acc);stroke-width:2;vector-effect:non-scaling-stroke}
-#board .hint{box-shadow:inset 0 0 0 5px #e0a100}
-[hidden]{display:none!important}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{background:var(--blau);color:#fff;border-bottom:6px solid var(--grana);padding:calc(env(safe-area-inset-top) + 18px) 16px 20px}
+.in,main{max-width:620px;margin:auto}
+main{padding:4px 16px calc(env(safe-area-inset-bottom) + 40px)}
+header p{color:#cfd9ef;margin:0}
+h1{font-size:27px;line-height:1.15;margin:4px 0 6px;letter-spacing:-.01em}
+#cd{font-size:40px;font-weight:750;line-height:1.1;margin:14px 0 0;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#fff}
+#warn{margin-top:10px;color:#ffd98a}
+h2{font-size:18px;margin:28px 0 4px}
+.soft{color:var(--soft);font-size:14px;margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.row>div:first-child{min-width:0;overflow-wrap:anywhere}
+.sc{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.win{color:var(--win)}.lose{color:var(--lose)}
+.pr{display:flex;align-items:center;gap:6px;flex:none}
+.pr input{width:46px;height:44px;text-align:center;font:inherit;font-size:17px;font-weight:650;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.vs{display:flex;gap:28px;margin-top:4px}.vs b{display:block;font-size:38px;line-height:1.05;font-variant-numeric:tabular-nums}.vs span{font-size:14px;color:var(--soft)}
+.lv{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:12px 0 6px}.lv i{display:block;height:100%;background:var(--grana)}
+.x2{margin:0;padding:0;width:44px;font-weight:700}.x2[aria-pressed=true]{background:var(--grana);border-color:var(--grana);color:#fff}.x2:disabled{opacity:.35}
+#mine{margin-top:12px;color:#fff;font-weight:650}
+details{margin-top:14px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--link)}
+textarea{width:100%;height:96px;font:16px/1.3 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin-top:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}
+th{font-size:13px;font-weight:500;color:var(--soft);text-align:right;padding:4px}
+td{padding:8px 4px;border-top:1px solid var(--line);text-align:right}
+th:nth-child(2),td:nth-child(2){text-align:left}
+tr.me td{background:var(--me);font-weight:700}
+button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;margin-top:12px}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 </style>
 </head>
 <body>
+<header><div class="in"><p id="comp">Cargando el calendario…</p><h1 id="title">Barça</h1><p id="when"></p><p id="cd"></p><p id="mine"></p><p id="warn"></p></div></header>
 <main>
-<h1>Mi ajedrez</h1><p class="soft">Qué aperturas te funcionan y qué errores repasar, con tus últimas partidas.</p>
-<form id="who"><label>Dónde juegas<select id="site"><option value="c">Chess.com</option><option value="l">Lichess</option></select></label>
-<label>Tu usuario<input id="user" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="40"></label>
-<div class="btns"><button class="pri">Cargar mis partidas</button></div></form>
-<p class="soft" id="status" role="status" style="margin-top:12px"></p>
-<div id="out" hidden>
-  <p class="sum" id="sum"></p><p class="soft" id="sub"></p>
-  <h2>Qué trabajar</h2><div id="plan"></div>
-  <section id="tr"><h2>Entrena con tus errores</h2><div class="goal" id="goal"></div><p class="soft" id="trInfo" style="margin-top:8px"></p>
-    <div class="btns"><button id="an"></button></div><p class="soft" id="anSt" role="status" style="margin-top:8px"></p>
-    <div id="play"><div id="board" role="group" aria-label="Tablero"></div><p id="msg" role="status"></p><div class="btns"><button id="hint">Pista</button><button id="show">Ver la mejor</button><button class="pri" id="nxt">Siguiente</button><a class="b" id="link" target="_blank" rel="noopener">Abrir la partida</a></div></div></section>
-  <h2>Tu nivel</h2><div id="elo"></div>
-  <h2>Con blancas</h2><div id="ow"></div>
-  <h2>Con negras</h2><div id="ob"></div>
-  <h2>Cómo pierdes</h2><div id="how"></div>
-  <h2>Derrotas rápidas</h2><div id="fast"></div>
-</div>
+  <h2>Tú contra el robot</h2><div class="vs"><div><b id="yo">0</b><span>tú</span></div><div><b id="bot">0</b><span>robot</span></div></div>
+  <div class="lv"><i id="lvb"></i></div><p id="lvt"></p><p class="soft" id="pts"></p>
+  <h2>Próximos partidos</h2><p class="soft">El ×2 dobla los puntos de un partido. Tienes uno por mes.</p><div id="next"></div>
+  <button id="share">Compartir mi pronóstico</button>
+  <details><summary>Cómo se puntúa</summary><p class="soft">Resultado exacto: 5 puntos. Ganador y diferencia de goles: 3. Solo el ganador, o un empate que no clavas: 2. Si fallas, 0. El robot calcula su resultado con los goles que lleva cada equipo en la Liga y juega los mismos partidos que tú. Todo se cierra al empezar el partido.</p></details>
+  <details id="hist"><summary>Todos mis pronósticos</summary><div id="hl"></div></details>
+  <h2>Resultados</h2><div id="res"></div>
+  <h2>Liga</h2><div id="tab"></div><button id="more" hidden></button>
+  <details><summary>Copia de seguridad</summary><p class="soft">Tus pronósticos solo se guardan en este móvil.</p><div class="btns"><button id="bCopy">Copiar</button><button id="bImp">Cargar el texto del cuadro</button></div><textarea id="impTxt" aria-label="Texto de la copia" placeholder="Pega aquí una copia para recuperarla"></textarea><p class="soft" id="st2" role="status"></p></details>
+  <p class="soft" id="status" role="status" style="margin-top:22px"></p><button id="reload">Actualizar</button>
 </main>
 <script>
 "use strict";
-const KEY="ajedrez-v1",$=id=>document.getElementById(id);
+const KEY="barca-v1",ID="83",API="https://site.api.espn.com/apis/";
+const $=id=>document.getElementById(id);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e;};
-// partida: {c:"w"|"b", r:1|0|-1, o:apertura, e:motivo, n:jugadas, u:enlace, d:fecha}   error: {m:"san san…", i:índice, b:mejor uci, c, u}
-// an: partidas ya analizadas · tr: repaso {b:caja,t:cuándo toca} · day: hechas hoy · st: racha de días
-const NEW=()=>({v:2,site:"c",user:"",g:[],q:[],at:0,an:{},tr:{},day:{d:"",n:0},st:{l:"",n:0}});
-let S=NEW();
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.g)&&Array.isArray(o.q))S={...S,...o,v:o.v};}catch(e){}
+const EX={"2027-01-11":"Màquines","2027-01-12":"Estructures","2027-01-14":"DiAM","2027-01-18":"Instrumentació","2027-01-20":"DEE","2027-01-22":"Instal·lacions"};
+const LG=[[/champions/i,"Champions"],[/copa del rey/i,"Copa del Rey"],[/super ?cup|supercopa/i,"Supercopa"],[/laliga/i,"Liga"],[/friendly/i,"Amistoso"]];
+const lg=n=>LG.find(x=>x[0].test(n||""))?.[1]??(n||"Partido");
+let S={fx:[],rs:[],tb:[],at:0,pr:{}}; // pr: {id:{g,c,x2,b:[robot],r?:[gf,gc],n,d,h}} goles del Barça primero
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.fx)&&Array.isArray(o.rs)&&Array.isArray(o.tb)&&o.pr)S=o;}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
-
-/* ---- tablero: reproduce una partida en notación SAN ---- */
-const sq=s=>(8-Number(s[1]))*8+"abcdefgh".indexOf(s[0]);
-const start=()=>[..."rnbqkbnrpppppppp"+".".repeat(32)+"PPPPPPPPRNBQKBNR"];
-const isW=p=>p!=="."&&p===p.toUpperCase();
-function reach(b,f,t){
-  const P=b[f].toUpperCase(),dx=t%8-f%8,dy=(t>>3)-(f>>3),ax=Math.abs(dx),ay=Math.abs(dy);if(f===t)return false;
-  if(P==="N")return ax*ay===2;if(P==="K")return Math.max(ax,ay)===1;if(P==="P")return ax===1&&dy===(isW(b[f])?-1:1);
-  const st=dx===0||dy===0,dg=ax===ay;if(!(P==="Q"&&(st||dg)||P==="R"&&st||P==="B"&&dg))return false;
-  const s=Math.sign(dx)+8*Math.sign(dy);for(let x=f+s;x!==t;x+=s)if(b[x]!==".")return false;return true;
+let all=false,err="";
+function map(e){
+  const c=e.competitions?.[0];if(!c)return null;const me=c.competitors.find(x=>String(x.team?.id??x.id)===ID),ot=c.competitors.find(x=>x!==me);if(!me||!ot)return null;
+  const n=x=>{const v=x.score?.value??x.score?.displayValue??x.score;return v==null||v===""?null:Number(v);};
+  return{id:String(e.id),d:e.date,tv:e.timeValid!==false,l:lg(e.league?.name),h:me.homeAway==="home",o:ot.team.displayName,g:n(me),c:n(ot),done:!!c.status?.type?.completed,pen:/PEN/.test(c.status?.type?.name||""),w:me.winner===true};
 }
-function check(b,w){const k=b.indexOf(w?"K":"k");return b.some((p,i)=>p!=="."&&isW(p)!==w&&reach(b,i,k));}
-const move=(b,san,w)=>step(b,san,w)[0];
-function step(b,san,w){
-  b=[...b];san=san.replace(/[+#!?]/g,"");const pc=x=>w?x:x.toLowerCase(),r=w?56:0;
-  if(/^O-O/.test(san)){const L=san==="O-O-O";b[r+4]=".";b[r+(L?0:7)]=".";b[r+(L?2:6)]=pc("K");b[r+(L?3:5)]=pc("R");return[b,(w?"e1":"e8")+(L?"c":"g")+(w?1:8)];}
-  const m=/^([KQRBN])?([a-h])?([1-8])?(x)?([a-h][1-8])(?:=?([QRBN]))?$/.exec(san);if(!m)throw new Error("san "+san);
-  const t=sq(m[5]),P=pc(m[1]||"P");let f=-1;
-  if(!m[1]&&!m[4]){const s=w?8:-8;f=b[t+s]===P?t+s:t+2*s;}
-  else{
-    const cs=[];b.forEach((p,i)=>{if(p===P&&(!m[2]||i%8==="abcdefgh".indexOf(m[2]))&&(!m[3]||8-(i>>3)===Number(m[3]))&&reach(b,i,t))cs.push(i);});
-    f=cs.length===1?cs[0]:cs.find(i=>{const c=[...b];c[t]=c[i];c[i]=".";return!check(c,w);})??-1;
-  }
-  if(b[f]!==P)throw new Error("origen "+san);
-  if(!m[1]&&m[4]&&b[t]===".")b[t+(w?8:-8)]=".";
-  b[t]=m[6]?pc(m[6]):P;b[f]=".";return[b,alg(f)+m[5]+(m[6]||"").toLowerCase()];
-}
-function position(ms,i){let b=start();const a=ms.split(" ");for(let k=0;k<i;k++)b=move(b,a[k],k%2===0);return b;}
-const castle=u=>({e1h1:"e1g1",e1a1:"e1c1",e8h8:"e8g8",e8a8:"e8c8"})[u]??u;
-function best(b,u){const f=sq(u.slice(0,2)),k=b[f].toUpperCase()==="K";return(k?castle(u):u).slice(0,4);}
-
-/* ---- descarga ---- */
-async function get(u,h){const r=await fetch(u,h?{headers:h}:{});if(r.status===404)throw new Error("nouser");if(!r.ok)throw new Error("http "+r.status);return r;}
-const fam=s=>s.replace(/^(.*?\b(?:Defense|Game|Opening|Gambit|Attack|System)\b).*$/,"$1").trim();
-const ENDL={mate:"Jaque mate",resign:"Abandono",outoftime:"Se acabó el tiempo",timeout:"Dejaste la partida",checkmated:"Jaque mate",resigned:"Abandono",abandoned:"Dejaste la partida"};
-const keep=g=>{let n=0;for(const x of g)if(x.r>0||x.n<5||++n>40)delete x.m;return g;}; // jugadas solo de las 40 últimas sin ganar
-async function lichess(u,prog){
-  const t=await(await get(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?max=200&opening=true&evals=true&perfType=bullet,blitz,rapid,classical`,{Accept:"application/x-ndjson"})).text();
-  const g=[],q=[],an={};
-  for(const x of t.split("\n").filter(Boolean).map(JSON.parse)){
-    if(x.variant!=="standard"||x.initialFen||!x.moves)continue;
-    const c=x.players.white?.user?.id===u.toLowerCase()?"w":"b",r=!x.winner?0:x.winner[0]===c?1:-1,url="https://lichess.org/"+x.id+(c==="b"?"/black":"");
-    g.push({c,r,o:(x.opening?.name||"Sin nombre").split(":")[0],e:ENDL[x.status]||"Otros",n:Math.ceil(x.moves.split(" ").length/2),u:url,d:x.createdAt,m:x.moves,k:x.players[c==="w"?"white":"black"].rating,tc:x.speed,l:x.opening?"https://lichess.org/opening/"+encodeURIComponent(x.opening.name.split(":")[0].replace(/'/g,"").replace(/ /g,"_")):""});
-    if(x.analysis)an[url]=1;
-    (x.analysis||[]).forEach((a,i)=>{if(i%2===(c==="w"?0:1)&&a.best&&/Blunder|Mistake/.test(a.judgment?.name||"")){const z=x.analysis[i-1],s=c==="w"?1:-1;if(z&&(z.mate*s<0||z.eval*s<-500))return;q.push({m:x.moves,i,b:a.best,c,u:url+"#"+i});}});
-  }
-  return{g:keep(g),q,an};
-}
-async function chesscom(u,prog){
-  const A=(await(await get(`https://api.chess.com/pub/player/${encodeURIComponent(u.toLowerCase())}/games/archives`)).json()).archives.reverse(),g=[];
-  for(const a of A.slice(0,6)){
-    prog(g.length);const M=(await(await get(a)).json()).games.reverse();
-    for(const x of M){if(x.rules!=="chess"||!x.pgn||/\[SetUp /.test(x.pgn))continue;const c=x.white.username.toLowerCase()===u.toLowerCase()?"w":"b",me=x[c==="w"?"white":"black"].result,ot=x[c==="w"?"black":"white"].result;
-      const o=/\/openings\/([^"\s?]+)/.exec(x.eco||x.pgn)?.[1],body=x.pgn.split("\n\n").pop(),ns=[...body.matchAll(/(?:^|\s)(\d+)\.(?!\.)/g)];
-      g.push({c,r:me==="win"?1:ot==="win"?-1:0,o:o?fam(decodeURIComponent(o).replace(/-/g," ")):"Sin nombre",e:me==="timeout"?"Se acabó el tiempo":ENDL[me]||"Otros",n:ns.length?Number(ns.at(-1)[1]):0,u:x.url,d:x.end_time*1000,k:x[c==="w"?"white":"black"].rating,tc:x.time_class,l:x.eco||"",
-        m:body.replace(/\{[^}]*\}/g," ").replace(/\d+\.+/g," ").replace(/(1-0|0-1|1\/2-1\/2|\*)\s*$/,"").trim().replace(/\s+/g," ")});}
-    if(g.length>=200)break;
-  }
-  return{g:keep(g.slice(0,200)),q:[],an:{}};
-}
-let busy=false;
-async function load(site,user){
-  if(busy)return;busy=true;$("status").textContent="Descargando tus partidas… puede tardar unos segundos.";
+async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json();}
+async function load(){
+  $("status").textContent="Actualizando…";err="";
+  const T=API+"site/v2/sports/soccer/all/teams/"+ID+"/schedule";
+  const [f,r,t]=await Promise.allSettled([get(T+"?fixture=true"),get(T),get(API+"v2/sports/soccer/esp.1/standings")]);
   try{
-    const r=await(site==="l"?lichess:chesscom)(user,n=>{if(n)$("status").textContent=`Descargando… ${n} partidas.`;});
-    if(!r.g.length)$("status").textContent="Ese usuario existe, pero no tiene partidas normales recientes.";
-    else{
-      const same=S.site===site&&S.user.toLowerCase()===user.toLowerCase(),o=same?S:NEW(),have=new Set(r.q.map(q=>q.u));
-      S={...o,v:2,site,user,at:Date.now(),g:r.g,an:{...o.an,...r.an},q:[...r.q,...o.q.filter(q=>q.e&&!have.has(q.u))]};
-      save();$("status").textContent="";render();}
-  }catch(e){$("status").textContent=e.message==="nouser"?"No encuentro ese usuario. Revisa el nombre y la web.":/^http 429/.test(e.message)?"La web pide esperar un minuto antes de volver a probar.":"No se han podido descargar las partidas. Revisa la conexión y vuelve a probar.";}
-  busy=false;
+    const ok=x=>x.status==="fulfilled",L=x=>x.value.events.map(map).filter(Boolean);
+    if(ok(f))S.fx=L(f).filter(m=>!m.done).sort((a,b)=>a.d.localeCompare(b.d));
+    if(ok(r))S.rs=L(r).filter(m=>m.done&&Number.isFinite(m.g)&&Number.isFinite(m.c)).sort((a,b)=>b.d.localeCompare(a.d));
+    if(ok(t))S.tb=t.value.children[0].standings.entries.map(e=>{const s=n=>e.stats.find(x=>x.name===n)?.displayValue??"";return{n:e.team.displayName,me:String(e.team.id)===ID,p:Number(s("rank")),j:s("gamesPlayed"),dg:s("pointDifferential"),pt:s("points"),gf:Number(s("pointsFor")),ga:Number(s("pointsAgainst"))};}).sort((a,b)=>a.p-b.p);
+    for(const m of [...S.rs,...S.fx]){const p=S.pr[m.id];if(!p)continue;Object.assign(p,{n:cruce(m),d:m.d,h:m.h});if(m.done)p.r=[m.g,m.c];p.b??=robot(m);}
+    if([f,r,t].every(ok))S.at=Date.now();else err="No se han podido actualizar todos los datos.";
+  }catch(e){err="Los datos han llegado en un formato que no reconozco.";}
+  save();render();
 }
-/* ---- motor: Stockfish 10 (GPL), versión fija y comprobada con su huella ---- */
-const ENG="https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js",HASH="723fda70117bfa8d5053a7bc4ae50cdc96dc9e3fd41b57627e4dfa0a0025957a";
-let W=null,stop=false,running=false;
-async function engine(){
-  if(W)return;let c=null,r=null;try{c=await caches.open("motor-ajedrez");r=await c.match(ENG);}catch(e){}
-  const old=!!r;if(!r){r=await fetch(ENG);if(!r.ok)throw new Error("motor");}
-  const buf=await r.arrayBuffer(),h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",buf))].map(x=>x.toString(16).padStart(2,"0")).join("");
-  if(h!==HASH){try{await c?.delete(ENG);}catch(e){}throw new Error("motor");}
-  if(!old)try{await c?.put(ENG,new Response(buf.slice(0)));}catch(e){}
-  W=new Worker(URL.createObjectURL(new Blob([buf],{type:"text/javascript"})));
-  await ask("uci",/^uciok/,20000);
+const base=(r,g,c)=>g===r[0]&&c===r[1]?5:Math.sign(g-c)!==Math.sign(r[0]-r[1])?0:g-c===r[0]-r[1]&&g!==c?3:2;
+const puntos=p=>p.r?base(p.r,p.g,p.c)*(p.x2?2:1):null;
+const NV=[[0,"Debutante"],[10,"Juvenil"],[25,"Filial"],[50,"Primer equipo"],[90,"Titular"],[140,"Capitán"],[200,"Leyenda"]];
+// robot: goles esperados según ataque y defensa de cada equipo en la Liga
+function robot(m){
+  const t=S.tb.filter(x=>Number(x.j)>0&&Number.isFinite(x.gf)&&Number.isFinite(x.ga)),me=t.find(x=>x.me);if(!me)return[2,1];
+  const av=t.reduce((a,x)=>a+x.gf,0)/t.reduce((a,x)=>a+Number(x.j),0)||1.3,o=t.find(x=>x.n===m.o),k=m.h?1.1:.9;
+  const g=me.gf/me.j*(o?o.ga/o.j:av)/av*k,c=(o?o.gf/o.j:av)*(me.ga/me.j)/av*(2-k),r=x=>Math.min(6,Math.round(x));return[r(g),r(c)];
 }
-function ask(cmd,re,ms){return new Promise((ok,no)=>{let sc=null;const t=setTimeout(()=>{W?.terminate();W=null;no(new Error("motor"));},ms);
-  W.onerror=()=>{clearTimeout(t);W=null;no(new Error("motor"));};
-  W.onmessage=e=>{const s=String(e.data),m=/ score (cp|mate) (-?\d+)/.exec(s);if(m)sc=m[1]==="cp"?Number(m[2]):Number(m[2])>0?1e4:-1e4;if(re.test(s)){clearTimeout(t);ok([s,sc]);}};W.postMessage(cmd);});}
-async function evalAt(u,k,ms){W.postMessage("position startpos"+(k?" moves "+u.slice(0,k).join(" "):""));const[s,sc]=await ask("go movetime "+ms,/^bestmove/,ms+9000);return{s:sc??0,b:s.split(" ")[1]};}
-const wp=c=>2/(1+Math.exp(-.00368208*Math.max(-1000,Math.min(1000,c))))-1; // de ventaja a opciones de ganar
-const todo=()=>S.g.filter(x=>x.m&&!S.an[x.u]);
-async function study(x,prog){
-  const ms=x.m.split(" "),u=[];let b=start();ms.forEach((s,i)=>{const r=step(b,s,i%2===0);b=r[0];u.push(r[1]);});
-  const mine=x.c==="w"?0:1,E=[],out=[];
-  for(let k=0;k<=u.length;k++){if(stop)return null;const r=await evalAt(u,k,k<6?40:100);E.push(k%2===mine?r.s:-r.s);prog(k/u.length*.85);}
-  const c=[];for(let i=4;i<u.length;i++)if(i%2===mine&&E[i]>-500&&wp(E[i])-wp(E[i+1])>=.2)c.push(i);
-  for(const i of c){if(stop)return null;const p=await evalAt(u,i,700),a=await evalAt(u,i+1,400);
-    if(p.b!=="(none)"&&p.b!==u[i]&&wp(p.s)-wp(-a.s)>=.2)out.push({m:x.m,i,b:p.b,c:x.c,u:x.u+"#"+i,e:1});prog(.85+.15*(c.indexOf(i)+1)/c.length);}
-  return out;
+const mes=d=>key(new Date(d)).slice(0,7),cerrado=d=>Date.parse(d)<=Date.now();
+const x2de=m=>Object.entries(S.pr).find(([id,p])=>p.x2&&id!==m.id&&p.d&&mes(p.d)===mes(m.d));
+const marca=(h,g,c)=>h?`${g}–${c}`:`${c}–${g}`;
+let draft={};
+function juego(){
+  const L=Object.values(S.pr).filter(p=>p.r).sort((a,b)=>(b.d||"").localeCompare(a.d||"")),yo=L.reduce((a,p)=>a+puntos(p),0),bo=L.reduce((a,p)=>a+(p.b?base(p.r,...p.b):0),0);
+  $("yo").textContent=yo;$("bot").textContent=bo;
+  let i=NV.length-1;while(yo<NV[i][0])i--;const nx=NV[i+1];
+  $("lvb").style.width=(nx?100*(yo-NV[i][0])/(nx[0]-NV[i][0]):100)+"%";$("lvt").textContent=`Nivel: ${NV[i][1]}.`+(nx?` Te faltan ${nx[0]-yo} puntos para ${nx[1]}.`:" Has llegado al máximo.");
+  const ok=L.filter(p=>puntos(p)>0).length,ex=L.filter(p=>base(p.r,p.g,p.c)===5).length;let k=0;while(k<L.length&&puntos(L[k])>0)k++;
+  $("pts").textContent=L.length?`${ok} de ${L.length} acertados, ${ex} ${ex===1?"exacto":"exactos"}`+(k>1?`, racha de ${k}.`:"."):"Pon tu primer pronóstico aquí abajo.";
+  const h=$("hl");h.textContent="";
+  for(const p of L)h.append(el("div",{className:"row"},el("div",{},el("div",{textContent:`${p.n||"Partido"} ${marca(p.h,...p.r)}`}),el("p",{className:"soft",textContent:`Tú ${marca(p.h,p.g,p.c)}${p.x2?" (×2)":""}`+(p.b?`, robot ${marca(p.h,...p.b)}`:"")})),el("div",{className:"sc "+(puntos(p)?"win":""),textContent:`+${puntos(p)}`})));
+  if(!L.length)h.append(el("p",{className:"soft",textContent:"Aquí saldrán cuando se jueguen."}));
+  const m=prox()[0],p=m&&S.pr[m.id];$("mine").textContent=!m?"":p?`Tu pronóstico: ${marca(m.h,p.g,p.c)}${p.x2?" (×2)":""}. El robot dice ${marca(m.h,...(p.b||robot(m)))}.`:cerrado(m.d)?"":"Te falta poner tu pronóstico.";
+  $("share").hidden=!p;
+  for(const b of document.querySelectorAll(".x2")){const q=S.pr[b.dataset.id],x=S.fx.find(f=>f.id===b.dataset.id),u=x&&x2de(x);b.setAttribute("aria-pressed",!!q?.x2);b.disabled=!x||!q||cerrado(x.d)||!!(u&&cerrado(u[1].d));}
 }
-async function analyse(){
-  if(running){stop=true;return;}if(busy)return;const L=todo().slice(0,3);if(!L.length)return;running=true;stop=false;busy=true;$("an").textContent="Parar";let lock=null,n=0,done=0;
-  try{lock=await navigator.wakeLock?.request("screen");}catch(e){}
-  try{$("anSt").textContent="Preparando el motor…";await engine();
-    for(const[j,x]of L.entries()){let q=[];try{q=await study(x,f=>{$("anSt").textContent=`Analizando partida ${j+1} de ${L.length}: ${Math.round(100*f)} %. No cierres la app.`;});}catch(e){if(e.message==="motor")throw e;}
-      if(!q)break;S.an[x.u]=1;S.q.push(...q);n+=q.length;done++;save();}
-    $("anSt").textContent=done?`${done} ${done===1?"partida analizada":"partidas analizadas"}: ${n} ${n===1?"error nuevo":"errores nuevos"} para entrenar.`:"Análisis parado.";
-  }catch(e){$("anSt").textContent="No se ha podido usar el motor. La primera vez hace falta internet.";}
-  try{await lock?.release();}catch(e){}running=false;busy=false;const s=$("anSt").textContent;trainer(!cur||cur.over);plan();$("anSt").textContent=s;
+const dia=(m,o={weekday:"short",day:"numeric",month:"short"})=>new Date(m.d).toLocaleDateString("es-ES",o);
+const hora=m=>m.tv?new Date(m.d).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):"hora por confirmar";
+const cruce=m=>m.h?`Barça – ${m.o}`:`${m.o} – Barça`;
+const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+function examen(m){const d=new Date(m.d),a=EX[key(d)],n=new Date(d);n.setDate(n.getDate()+1);const b=EX[key(n)];return a?`Ese día tienes examen de ${a}.`:b?`Al día siguiente tienes examen de ${b}.`:"";}
+const prox=()=>S.fx.filter(m=>Date.parse(m.d)>Date.now()-150*6e4);
+let shown="";
+function tick(){
+  const m=prox()[0];if((m?.id??"")!==shown){render();return;}
+  if(!m)return;const t=Date.parse(m.d)-Date.now();
+  if(t<=0){$("cd").textContent="En juego";return;}
+  const D=Math.floor(t/864e5),H=Math.floor(t/36e5)%24,M=Math.floor(t/6e4)%60,s=Math.floor(t/1e3)%60;
+  if(!m.tv){const a=new Date();a.setHours(0,0,0,0);const b=new Date(m.d);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);$("cd").textContent=n===0?"Hoy":n===1?"Mañana":`${n} días`;return;}
+  $("cd").textContent=D?`${D} d ${H} h ${M} min`:`${H} h ${M} min ${s} s`;
 }
-/* ---- entrenamiento: repaso espaciado y meta diaria ---- */
-const GOAL=5,DAY=864e5,GAP=[1,3,7,21,60];
-const hoy=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
-const mix=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-const due=()=>{const t=Date.now(),a=[],b=[];S.q.forEach((q,i)=>{const r=S.tr[q.u];if(!r)b.push(i);else if(r.t<=t)a.push(i);});return[...mix(b),...mix(a)];}; // se sacan por el final: primero lo que toca repasar
-function record(kind){ // "ok" a la primera, "pista" con ayuda, "mal"
-  if(cur.rec)return;cur.rec=true;const r=S.tr[cur.q.u]||{b:0,t:0};
-  if(kind==="ok"){r.t=Date.now()+GAP[Math.min(r.b,4)]*DAY-4*36e5;r.b++;}else{if(kind==="mal")r.b=0;r.t=Date.now()+DAY-4*36e5;}S.tr[cur.q.u]=r;
-  if(S.day.d!==hoy())S.day={d:hoy(),n:0};S.day.n++;if(S.day.n===GOAL&&S.st.l!==hoy())S.st={l:hoy(),n:S.st.l===hoy(-1)?S.st.n+1:1};save();goal();
-}
-function goal(){const n=S.day.d===hoy()?S.day.n:0,k=S.st.l===hoy()||S.st.l===hoy(-1)?S.st.n:0,G=$("goal");G.textContent="";for(let i=0;i<GOAL;i++)G.append(el("i",{className:i<n?"y":""}));
-  G.append(el("span",{textContent:(n>=GOAL?"Meta de hoy hecha":`${n} de ${GOAL} hoy`)+(k?`, racha de ${k} ${k===1?"día":"días"}`:"")}));}
-function trainer(fresh){
-  goal();const t=todo().length,d=due().length,m=S.q.filter(q=>(S.tr[q.u]?.b||0)>=3).length;$("play").hidden=!S.q.length;
-  $("an").hidden=!t;$("an").className=S.q.length?"":"pri";$("an").textContent=`Analizar ${Math.min(3,t)===1?"1 partida":Math.min(3,t)+" partidas"} más`;
-  $("trInfo").textContent=S.q.length?`${d} ${d===1?"posición":"posiciones"} para hoy, ${m} dominadas de ${S.q.length}. Las que falles volverán mañana.`:t?"Analiza tus últimas derrotas aquí mismo y entrena con las jugadas que fallaste. Tarda alrededor de un minuto.":"No hay derrotas recientes que analizar.";
-  if(S.q.length&&fresh){deck=due();next();}
-}
-/* ---- consejos y nivel ---- */
-function plan(){
-  const P=$("plan"),L=[],l=S.g.filter(x=>x.r<0);P.textContent="";
-  const by={};for(const x of S.g)if(x.o!=="Sin nombre")(by[x.c+x.o]??=[]).push(x);const bad=Object.values(by).filter(a=>a.length>=5).sort((a,b)=>score(a)-score(b))[0];
-  if(bad&&score(bad)<45){const u=bad.find(x=>x.l)?.l;L.push([`Repasa la ${bad[0].o} con ${bad[0].c==="w"?"blancas":"negras"}: solo sacas el ${score(bad)} % de los puntos en ${bad.length} partidas. `,u&&/^https:\/\/(www\.chess\.com|lichess\.org)\//.test(u)?el("a",{href:u,target:"_blank",rel:"noopener",textContent:"Ver la apertura"}):""]);}
-  const t=l.filter(x=>x.e==="Se acabó el tiempo").length;if(l.length>=8&&t/l.length>=.3)L.push([`El ${Math.round(100*t/l.length)} % de tus derrotas son por tiempo. Prueba partidas con incremento, por ejemplo 10+5.`]);
-  if(S.q.length>=8){const f=[["la apertura (hasta la jugada 10)",0],["el medio juego (jugadas 11 a 30)",0],["el final (de la jugada 31 en adelante)",0]];for(const q of S.q)f[q.i<20?0:q.i<60?1:2][1]++;f.sort((a,b)=>b[1]-a[1]);L.push([`Donde más fallas es en ${f[0][0]}: ${Math.round(100*f[0][1]/S.q.length)} % de tus errores.`]);}
-  const s=c=>S.g.filter(x=>x.c===c),w=s("w"),b=s("b");if(w.length>=15&&b.length>=15&&Math.abs(score(w)-score(b))>=12){const k=score(w)>score(b);L.push([`Rindes peor con ${k?"negras":"blancas"}: ${k?score(b):score(w)} % frente a ${k?score(w):score(b)} %.`]);}
-  if(L.length)P.append(el("ul",{},...L.map(x=>el("li",{},...x))));else P.append(el("p",{className:"soft",textContent:"Nada destaca todavía. Analiza algunas partidas para afinar."}));
-}
-const TC={bullet:"Bullet",blitz:"Blitz",rapid:"Rápidas",classical:"Clásicas",daily:"Por correspondencia",ultraBullet:"Ultrabullet"};
-function elo(){const E=$("elo");E.textContent="";const by={};for(const x of S.g)if(x.k&&x.tc)(by[x.tc]??=[]).push(x);const a=Object.entries(by).sort((x,y)=>y[1].length-x[1].length)[0];
-  if(!a||a[1].length<3){E.append(el("p",{className:"soft",textContent:"Hacen falta más partidas del mismo ritmo."}));return;}
-  const v=a[1].map(x=>x.k).reverse(),lo=Math.min(...v),hi=Math.max(...v),d=v.at(-1)-v[0],N="http://www.w3.org/2000/svg",s=document.createElementNS(N,"svg"),p=document.createElementNS(N,"polyline");
-  s.setAttribute("viewBox","0 0 100 40");s.setAttribute("preserveAspectRatio","none");s.setAttribute("role","img");s.setAttribute("aria-label",`Evolución de ${v[0]} a ${v.at(-1)}`);p.setAttribute("points",v.map((y,i)=>`${100*i/(v.length-1)},${38-36*(y-lo)/(hi-lo||1)}`).join(" "));s.append(p);
-  E.append(el("p",{className:"sum",textContent:`${TC[a[0]]||a[0]}: ${v.at(-1)} (${d>=0?"+":""}${d})`}),el("p",{className:"soft",textContent:`En tus últimas ${v.length} partidas de este ritmo. Mínimo ${lo}, máximo ${hi}.`}),s);}
-/* ---- pantalla ---- */
-const score=a=>Math.round(100*a.reduce((s,x)=>s+(x.r+1)/2,0)/a.length);
-function openings(box,c){box.textContent="";const by={};for(const x of S.g)if(x.c===c)(by[x.o]??=[]).push(x);
-  const L=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).slice(0,7);if(!L.length)box.append(el("p",{className:"soft",textContent:"No hay partidas."}));
-  for(const[n,a]of L){const w=a.filter(x=>x.r>0).length,l=a.filter(x=>x.r<0).length,bar=el("div",{className:"bar"},el("i",{className:"g",style:`width:${100*w/a.length}%`}),el("i",{style:`width:${100*(a.length-w-l)/a.length}%`}),el("i",{className:"p",style:`width:${100*l/a.length}%`}));
-    box.append(el("div",{className:"op"},el("div",{className:"t"},el("span",{textContent:n}),el("span",{textContent:score(a)+" %"})),bar,el("p",{className:"soft",textContent:`${a.length} ${a.length===1?"partida":"partidas"}: ${w} ganadas, ${l} perdidas`})));}}
 function render(){
-  $("site").value=S.site;$("user").value=S.user;if(!S.g.length)return;$("out").hidden=false;
-  const w=S.g.filter(x=>x.r>0).length,l=S.g.filter(x=>x.r<0);
-  $("sum").textContent=`${w} ganadas, ${l.length} perdidas, ${S.g.length-w-l.length} tablas`;
-  $("sub").textContent=`Últimas ${S.g.length} partidas, hasta el ${new Date(S.g[0].d).toLocaleDateString("es-ES")}.`;
-  plan();elo();
-  openings($("ow"),"w");openings($("ob"),"b");
-  const h={};for(const x of l)h[x.e]=(h[x.e]||0)+1;const H=$("how");H.textContent="";
-  for(const[k,n]of Object.entries(h).sort((a,b)=>b[1]-a[1]))H.append(el("div",{className:"op"},el("div",{className:"t"},el("span",{textContent:k}),el("span",{textContent:`${n} (${Math.round(100*n/l.length)} %)`}))));
-  if(!l.length)H.append(el("p",{className:"soft",textContent:"No has perdido ninguna."}));
-  const F=$("fast");F.textContent="";const q=l.filter(x=>x.n>0&&x.n<=20&&x.e!=="Dejaste la partida").slice(0,6);
-  for(const x of q)F.append(el("div",{className:"op"},el("div",{className:"t"},el("span",{textContent:x.o}),el("a",{className:"b",href:x.u,target:"_blank",rel:"noopener",textContent:`Ver, ${x.n} jugadas`}))));
-  if(!q.length)F.append(el("p",{className:"soft",textContent:"Ninguna derrota en 20 jugadas o menos."}));
-  $("anSt").textContent="";trainer(true);
+  const P=prox(),m=P[0];shown=m?.id??"";
+  $("comp").textContent=m?`${m.l} · ${m.h?"en casa":"fuera"}`:S.at?"Sin partidos programados":"Sin datos todavía";
+  $("title").textContent=m?cruce(m):"Barça";$("when").textContent=m?`${dia(m,{weekday:"long",day:"numeric",month:"long"})}, ${hora(m)}`:"";$("cd").textContent="";$("warn").textContent=m?examen(m):"";
+  juego();
+  const nx=$("next");nx.textContent="";
+  for(const x of P.slice(0,6)){
+    const ex=examen(x),info=el("div",{},el("div",{textContent:cruce(x)}),el("p",{className:"soft",textContent:`${x.l} · ${dia(x)}, ${hora(x)}`}));
+    if(ex&&x!==m)info.append(el("p",{className:"soft lose",textContent:ex}));
+    const lock=Date.parse(x.d)<=Date.now(),p=S.pr[x.id];
+    // casillas en el mismo orden que el cruce
+    const mk=(mine,who)=>{const i=el("input",{type:"text",inputMode:"numeric",maxLength:2,disabled:lock});i.setAttribute("aria-label",`Goles de ${who}`);i.dataset.k=mine?"g":"c";return i;};
+    const a=mk(x.h,x.h?"Barça":x.o),b=mk(!x.h,x.h?x.o:"Barça");const v=p||draft[x.id];if(v){a.value=v[a.dataset.k]??"";b.value=v[b.dataset.k]??"";}
+    const on=()=>{for(const i of[a,b])i.value=i.value.replace(/\D/g,"");if(cerrado(x.d))return;const o=S.pr[x.id];
+      if(a.value&&b.value){S.pr[x.id]={x2:!!o?.x2,b:o?.b||robot(x),n:cruce(x),d:x.d,h:x.h,[a.dataset.k]:Number(a.value),[b.dataset.k]:Number(b.value)};delete draft[x.id];}
+      else{delete S.pr[x.id];draft[x.id]={[a.dataset.k]:a.value,[b.dataset.k]:b.value};}save();juego();};
+    const d2=el("button",{className:"x2",textContent:"×2"});d2.dataset.id=x.id;d2.setAttribute("aria-label",`Doblar puntos: ${cruce(x)}`);
+    d2.onclick=()=>{const q=S.pr[x.id];if(!q||cerrado(x.d))return;const u=x2de(x);if(u&&cerrado(u[1].d))return;if(u)u[1].x2=false;q.x2=!q.x2;save();juego();};
+    a.oninput=on;b.oninput=on;
+    nx.append(el("div",{className:"row"},info,el("div",{className:"pr"},a,"–",b,d2)));
+  }
+  if(!P.length)nx.append(el("p",{className:"soft",textContent:"No hay partidos en el calendario."}));
+  juego();
+  const rs=$("res");rs.textContent="";
+  for(const x of S.rs.slice(0,8)){const r=Math.sign(x.g-x.c),p=S.pr[x.id],k=p&&puntos(p);
+    const sub=`${x.l} · ${dia(x)}`+(x.pen?` · ${x.w?"ganado":"perdido"} en los penaltis`:"")+(p?` · dijiste ${marca(x.h,p.g,p.c)}: ${k} puntos`:"");
+    rs.append(el("div",{className:"row"},el("div",{},el("div",{textContent:cruce(x)}),el("p",{className:"soft",textContent:sub})),el("div",{className:"sc "+(r>0?"win":r<0?"lose":""),textContent:x.h?`${x.g}–${x.c}`:`${x.c}–${x.g}`})));}
+  if(!S.rs.length)rs.append(el("p",{className:"soft",textContent:"Todavía no hay resultados."}));
+  const tb=$("tab");tb.textContent="";
+  if(S.tb.length){const i=S.tb.findIndex(t=>t.me),v=S.tb.filter((t,k)=>all||k<5||Math.abs(k-i)<2),tr=(t,c,cl="")=>el("tr",{className:cl},...c.map(x=>el(t,{textContent:x})));
+    tb.append(el("table",{},el("thead",{},tr("th",["","Equipo","PJ","DG","Pts"])),el("tbody",{},...v.map(t=>tr("td",[t.p,t.n,t.j,t.dg,t.pt],t.me?"me":"")))));}
+  else tb.append(el("p",{className:"soft",textContent:"Sin clasificación."}));
+  $("more").hidden=!S.tb.length;$("more").textContent=all?"Ver menos":"Ver toda la tabla";
+  $("status").textContent=(err?err+" ":"")+(S.at?"Datos de ESPN del "+new Date(S.at).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+".":"");
+  if(m)tick();
 }
-const GL={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"},PN={K:"rey",Q:"dama",R:"torre",B:"alfil",N:"caballo",P:"peón"};
-const alg=i=>"abcdefgh"[i%8]+(8-(i>>3));
-let deck=[],cur=null;
-function next(){
-  for(let tries=S.q.length;tries-->0;){if(!deck.length)deck=mix(S.q.map((_,i)=>i));const q=S.q[deck.pop()];
-    try{const b=position(q.m,q.i);if(b[sq(q.b.slice(0,2))]===".")continue;const san=q.m.split(" ")[q.i];cur={q,played:step(b,san,q.c==="w")[1].slice(0,4),b,best:best(b,q.b),san,sel:-1,over:false,miss:0};draw();$("msg").textContent=`Juegas con ${q.c==="w"?"blancas":"negras"}. ¿Qué harías aquí?`;$("link").href=q.u;$("show").hidden=$("hint").hidden=false;return;}catch(e){}}
-  $("play").hidden=true;$("trInfo").textContent="No se han podido leer estas posiciones.";
-}
-function draw(bad){const B=$("board");B.textContent="";const o=[...Array(64).keys()];if(cur.q.c==="b")o.reverse();const bf=sq(cur.best),bt=sq(cur.best.slice(2));
-  for(const i of o){const p=cur.b[i],x=el("button",{type:"button",className:((i%8+(i>>3))%2?"d":"l")+(p==="."?"":isW(p)?" w":" k"),textContent:p==="."?"":GL[p.toUpperCase()]+"\uFE0E"});
-    x.setAttribute("aria-label",alg(i)+(p==="."?"":` ${PN[p.toUpperCase()]} ${isW(p)?"blanco":"negro"}`));
-    if(i===cur.sel)x.classList.add("sel");if(cur.help&&!cur.over&&i===bf)x.classList.add("hint");if(cur.over&&(i===bf||i===bt))x.classList.add("best");else if(bad?.includes(i))x.classList.add("bad");x.onclick=()=>tap(i);B.append(x);}}
-function end(t,bad){record("mal");cur.over=true;cur.sel=-1;draw(bad);$("show").hidden=$("hint").hidden=true;$("msg").textContent=`${t} La mejor era ${cur.best.slice(0,2)} → ${cur.best.slice(2)}. En la partida jugaste ${cur.san}.`;}
-function tap(i){if(cur.over)return;const p=cur.b[i],mine=p!=="."&&isW(p)===(cur.q.c==="w");if(mine){cur.sel=cur.sel===i?-1:i;draw();return;}if(cur.sel<0)return;
-  const m=alg(cur.sel)+alg(i);if(m===cur.best){record(cur.help||cur.miss?"pista":"ok");cur.over=true;cur.sel=-1;draw();$("show").hidden=$("hint").hidden=true;$("msg").textContent=`¡Esa es! En la partida jugaste ${cur.san}.`;}else if(!cur.miss){cur.miss=1;const b=[cur.sel,i];cur.sel=-1;draw(b);$("msg").textContent=m===cur.played?"Esa es la que jugaste, y fue el error. Prueba otra.":"El motor ve algo mejor. Te queda un intento.";}
-  else end("Tampoco.",[cur.sel,i]);}
-$("hint").onclick=()=>{cur.help=true;draw();$("msg").textContent=`Mueve la pieza marcada: ${PN[cur.b[sq(cur.best)].toUpperCase()]}.`;};
-$("an").onclick=analyse;
-$("show").onclick=()=>end("");$("nxt").onclick=next;
-$("who").onsubmit=e=>{e.preventDefault();const u=$("user").value.trim();if(!/^[\w-]{2,40}$/.test(u)){$("status").textContent="Escribe tu usuario, sin espacios.";return;}document.activeElement?.blur();load($("site").value,u);};
-render();if(S.user&&(S.v!==2||Date.now()-S.at>12*36e5))load(S.site,S.user);
+$("share").onclick=async()=>{const m=prox()[0],p=m&&S.pr[m.id];if(!p)return;const text=`Mi pronóstico: ${m.h?"Barça":m.o} ${marca(m.h,p.g,p.c)} ${m.h?m.o:"Barça"}. ¿Y el tuyo?`;
+  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$("share").textContent="Copiado";setTimeout(()=>{$("share").textContent="Compartir mi pronóstico";},2000);}}catch(e){}};
+$("bCopy").onclick=async()=>{const t=JSON.stringify({barca:S.pr});try{await navigator.clipboard.writeText(t);$("st2").textContent="Copiado. Pégalo en Notas para guardarlo.";}catch(e){$("impTxt").value=t;$("st2").textContent="Copia el texto del cuadro.";}};
+$("bImp").onclick=()=>{try{const o=JSON.parse($("impTxt").value).barca,n=x=>Number.isInteger(x)&&x>=0&&x<100,two=x=>Array.isArray(x)&&x.length===2&&x.every(n),r={};if(!o||typeof o!=="object")throw 0;
+  for(const[id,p]of Object.entries(o))if(/^\d+$/.test(id)&&n(p?.g)&&n(p.c)&&!isNaN(Date.parse(p.d)))r[id]={g:p.g,c:p.c,x2:p.x2===true,d:p.d,h:!!p.h,n:String(p.n||"Partido").slice(0,80),...(two(p.b)?{b:p.b}:{}),...(two(p.r)?{r:p.r}:{})};
+  if(!Object.keys(r).length)throw 0;S.pr=r;save();render();$("impTxt").value="";$("st2").textContent=`Cargados ${Object.keys(r).length} pronósticos.`;}catch(e){$("st2").textContent="Ese texto no es una copia válida. No se ha cambiado nada.";}};
+$("more").onclick=()=>{all=!all;render();};$("reload").onclick=load;
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-S.at>10*6e4&&!document.activeElement?.matches("input"))load();});
+render();load();setInterval(tick,1000);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
