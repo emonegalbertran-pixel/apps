@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barça">
 <meta name="theme-color" content="#0b2a63">
+<meta name="version" content="2026-12-23.001913">
 <title>Barça</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -51,6 +52,8 @@ button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px
 <body>
 <header><div class="in"><p id="comp">Cargando el calendario…</p><h1 id="title">Barça</h1><p id="when"></p><p id="cd"></p><p id="mine"></p><p id="warn"></p></div></header>
 <main>
+  <h2>Próximos partidos</h2><p class="soft">Pon tu resultado. El ×2 dobla los puntos de un partido: tienes uno por mes.</p><div id="next"></div>
+  <div class="btns"><button id="mas"></button><button id="share">Compartir mi pronóstico</button></div>
   <h2>Tú contra el robot</h2><div class="vs"><div><b id="yo">0</b><span>tú</span></div><div><b id="bot">0</b><span>robot</span></div></div>
   <div class="lv"><i id="lvb"></i></div><p id="lvt"></p><p class="soft" id="pts"></p>
   <h2>Liga de amigos</h2><div id="lg"></div>
@@ -59,9 +62,8 @@ button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px
   <div id="recvBox" hidden><textarea id="recvTxt" aria-label="Mensaje de tu amigo" placeholder="Pega aquí el mensaje entero que te ha mandado"></textarea><button id="recvOk">Añadir</button></div>
   <p class="soft" id="lgSt" role="status" style="margin-top:10px"></p>
   <details><summary>Cómo funciona la liga</summary><p class="soft">Cada uno pone sus pronósticos y toca «Enviar mis pronósticos» para mandarlos al grupo. Los demás copian ese mensaje y lo añaden aquí. Hay que hacerlo antes de cada partido: lo que añades cuando ya ha empezado no cuenta, para que nadie haga trampas. Los resultados y los puntos se calculan solos.</p></details>
-  <h2>Próximos partidos</h2><p class="soft">El ×2 dobla los puntos de un partido. Tienes uno por mes.</p><div id="next"></div>
-  <button id="share">Compartir mi pronóstico</button>
-  <details><summary>Cómo se puntúa</summary><p class="soft">Resultado exacto: 5 puntos. Ganador y diferencia de goles: 3. Solo el ganador, o un empate que no clavas: 2. Si fallas, 0. El robot calcula su resultado con los goles que lleva cada equipo en la Liga y juega los mismos partidos que tú. Todo se cierra al empezar el partido.</p></details>
+
+  <details><summary>Cómo se puntúa</summary><p class="soft">Resultado exacto: 5 puntos. Ganador y diferencia de goles: 3. Solo el ganador, o un empate que no clavas: 2. Si fallas, 0. Cuenta el resultado final con la prórroga, pero sin los penaltis. El robot calcula su resultado con los goles que lleva cada equipo en la Liga y juega los mismos partidos que tú. Todo se cierra al empezar el partido.</p></details>
   <details id="hist"><summary>Todos mis pronósticos</summary><div id="hl"></div></details>
   <h2>Resultados</h2><div id="res"></div>
   <h2>Liga</h2><div id="tab"></div><button id="more" hidden></button>
@@ -81,7 +83,7 @@ let S={fx:[],rs:[],tb:[],at:0,pr:{},ex:{},am:{},me:{id:"",n:""}}; // ex: avisos 
 // // pr: {id:{g,c,x2,b:[robot],r?:[gf,gc],n,d,h}} goles del Barça primero
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.fx)&&Array.isArray(o.rs)&&Array.isArray(o.tb)&&o.pr)S={...S,...o};}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
-let all=false,err="";
+let all=false,err="",live=null,mas=false;
 function map(e){
   const c=e.competitions?.[0];if(!c)return null;const me=c.competitors.find(x=>String(x.team?.id??x.id)===ID),ot=c.competitors.find(x=>x!==me);if(!me||!ot)return null;
   const n=x=>{const v=x.score?.value??x.score?.displayValue??x.score;return v==null||v===""?null:Number(v);};
@@ -94,9 +96,12 @@ async function load(){
   const [f,r,t]=await Promise.allSettled([get(T+"?fixture=true"),get(T),get(API+"v2/sports/soccer/esp.1/standings")]);
   try{
     const ok=x=>x.status==="fulfilled",L=x=>x.value.events.map(map).filter(Boolean);
-    if(ok(f))S.fx=L(f).filter(m=>!m.done).sort((a,b)=>a.d.localeCompare(b.d));
+    const antes=S.fx;if(ok(f))S.fx=L(f).filter(m=>!m.done).sort((a,b)=>a.d.localeCompare(b.d));
     if(ok(r))S.rs=L(r).filter(m=>m.done&&Number.isFinite(m.g)&&Number.isFinite(m.c)).sort((a,b)=>b.d.localeCompare(a.d));
     if(ok(t))S.tb=t.value.children[0].standings.entries.map(e=>{const s=n=>e.stats.find(x=>x.name===n)?.displayValue??"";return{n:e.team.displayName,me:String(e.team.id)===ID,p:Number(s("rank")),j:s("gamesPlayed"),dg:s("pointDifferential"),pt:s("points"),gf:Number(s("pointsFor")),ga:Number(s("pointsAgainst"))};}).sort((a,b)=>a.p-b.p);
+    // ESPN puede quitar del calendario un partido que se está jugando: se conserva hasta que haya resultado
+    for(const m of antes){const t=Date.now()-Date.parse(m.d);if(t>0&&t<4*36e5&&![...S.fx,...S.rs].some(x=>x.id===m.id))S.fx.unshift(m);}
+    S.fx=S.fx.filter(m=>!S.rs.some(x=>x.id===m.id));
     for(const m of [...S.rs,...S.fx]){const p=S.pr[m.id];if(!p)continue;Object.assign(p,{n:cruce(m),d:m.d,h:m.h});if(m.done)p.r=[m.g,m.c];p.b??=robot(m);}
     for(const m of S.rs)for(const a of Object.values(S.am))if(a.p[m.id])a.p[m.id].r=[m.g,m.c];
     if([f,r,t].every(ok))S.at=Date.now();else err="No se han podido actualizar todos los datos.";
@@ -165,12 +170,21 @@ const hora=m=>m.tv?new Date(m.d).toLocaleTimeString("es-ES",{hour:"2-digit",minu
 const cruce=m=>m.h?`Barça – ${m.o}`:`${m.o} – Barça`;
 const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 function examen(m){const d=new Date(m.d),a=S.ex[key(d)],n=new Date(d);n.setDate(n.getDate()+1);const b=S.ex[key(n)];return a?`Ese día tienes: ${a}.`:b?`Al día siguiente tienes: ${b}.`:"";}
-const prox=()=>S.fx.filter(m=>Date.parse(m.d)>Date.now()-150*6e4);
+const prox=()=>S.fx.filter(m=>Date.parse(m.d)>Date.now()-150*6e4||(live?.id===m.id&&live.s==="in"));
+// marcador en directo, cada minuto mientras se juega
+async function vivo(){
+  const m=prox()[0];if(!m||document.hidden||Date.parse(m.d)>Date.now())return;
+  try{const c=(await get(API+"site/v2/sports/soccer/all/summary?event="+m.id)).header.competitions[0],a=c.competitors.find(x=>String(x.id)===ID),b=c.competitors.find(x=>x!==a),g=Number(a.score),k=Number(b.score);
+    if(!Number.isFinite(g)||!Number.isFinite(k))return;const t=c.status.type;live={id:m.id,g,c:k,s:t.state,t:c.status.displayClock||t.shortDetail||""};
+    if(t.completed){S.fx=S.fx.filter(x=>x.id!==m.id);if(!S.rs.some(x=>x.id===m.id))S.rs.unshift({...m,g,c:k,done:true,pen:/PEN/.test(t.name||""),w:a.winner===true});
+      for(const p of[S.pr[m.id],...Object.values(S.am).map(x=>x.p[m.id])])if(p)p.r=[g,k];save();render();}else tick();}catch(e){}
+}
 let shown="";
 function tick(){
   const m=prox()[0];if((m?.id??"")!==shown){render();return;}
   if(!m)return;const t=Date.parse(m.d)-Date.now();
-  if(t<=0){$("cd").textContent="En juego";return;}
+  if(t<=0){const L=live?.id===m.id&&live.s==="in"?live:null,p=S.pr[m.id];$("cd").textContent=L?marca(m.h,L.g,L.c):"En juego";
+    if(L)$("when").textContent=`En directo${L.t?", "+L.t:""}`+(p?`. Así sumarías ${base([L.g,L.c],p.g,p.c)*(p.x2?2:1)} puntos.`:"");return;}
   const D=Math.floor(t/864e5),H=Math.floor(t/36e5)%24,M=Math.floor(t/6e4)%60,s=Math.floor(t/1e3)%60;
   if(!m.tv){const a=new Date();a.setHours(0,0,0,0);const b=new Date(m.d);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);$("cd").textContent=n===0?"Hoy":n===1?"Mañana":`${n} días`;return;}
   $("cd").textContent=D?`${D} d ${H} h ${M} min`:`${H} h ${M} min ${s} s`;
@@ -181,7 +195,8 @@ function render(){
   $("title").textContent=m?cruce(m):"Barça";$("when").textContent=m?`${dia(m,{weekday:"long",day:"numeric",month:"long"})}, ${hora(m)}`:"";$("cd").textContent="";$("warn").textContent=m?examen(m):"";
   juego();
   const nx=$("next");nx.textContent="";
-  for(const x of P.slice(0,6)){
+  $("mas").hidden=P.length<=3;$("mas").textContent=mas?"Ver menos":"Ver más partidos";
+  for(const x of P.slice(0,mas?12:3)){
     const ex=examen(x),info=el("div",{},el("div",{textContent:cruce(x)}),el("p",{className:"soft",textContent:`${x.l} · ${dia(x)}, ${hora(x)}`}));
     if(ex&&x!==m)info.append(el("p",{className:"soft lose",textContent:ex}));
     const lock=Date.parse(x.d)<=Date.now(),p=S.pr[x.id];
@@ -193,7 +208,7 @@ function render(){
       else{delete S.pr[x.id];draft[x.id]={[a.dataset.k]:a.value,[b.dataset.k]:b.value};}save();juego();};
     const d2=el("button",{className:"x2",textContent:"×2"});d2.dataset.id=x.id;d2.setAttribute("aria-label",`Doblar puntos: ${cruce(x)}`);
     d2.onclick=()=>{const q=S.pr[x.id];if(!q||cerrado(x.d))return;const u=x2de(x);if(u&&cerrado(u[1].d))return;if(u)u[1].x2=false;q.x2=!q.x2;save();juego();};
-    a.oninput=on;b.oninput=on;
+    a.oninput=()=>{on();if(a.value.length===1)b.focus();};b.oninput=on;
     nx.append(el("div",{className:"row"},info,el("div",{className:"pr"},a,"–",b,d2)));
   }
   if(!P.length)nx.append(el("p",{className:"soft",textContent:"No hay partidos en el calendario."}));
@@ -233,10 +248,18 @@ $("send").onclick=async()=>{
 $("recv").onclick=()=>{$("recvBox").hidden=!$("recvBox").hidden;};
 $("recvOk").onclick=()=>{try{$("lgSt").textContent=recibir($("recvTxt").value);$("recvTxt").value="";$("recvBox").hidden=true;liga();}catch(e){$("lgSt").textContent=e.message;}};
 $("exA").onclick=()=>{const d=$("exD").value,n=$("exN").value.trim();if(!d||!n)return;S.ex[d]=n;$("exN").value="";save();render();};
+$("mas").onclick=()=>{mas=!mas;render();};
 $("more").onclick=()=>{all=!all;render();};$("reload").onclick=load;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-S.at>10*6e4&&!document.activeElement?.matches("input"))load();});
-render();load();setInterval(tick,1000);
-if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+render();load().then(vivo);setInterval(tick,1000);setInterval(vivo,6e4);navigator.storage?.persist?.().catch(()=>{});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)vivo();});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
+// avisa si hay una version nueva publicada
+(()=>{const ver=document.querySelector('meta[name="version"]').content;let bar=null;
+  const mira=async()=>{if(document.hidden||bar)return;try{const r=await fetch("./",{cache:"no-cache"}),v=r.ok&&/name="version" content="([^"]+)"/.exec(await r.text())?.[1];if(!v||v===ver)return;
+    bar=document.createElement("button");bar.textContent="Hay una versión nueva. Toca para actualizar";bar.style.cssText="position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:9;min-height:48px;border:0;border-radius:12px;background:#125e6b;color:#fff;font:600 16px/1.3 -apple-system,system-ui,sans-serif;justify-content:center;margin:0";
+    bar.onclick=()=>location.reload();document.body.append(bar);}catch(e){}};
+  document.addEventListener("visibilitychange",mira);setTimeout(mira,4000);})();
 </script>
 </body>
 </html>

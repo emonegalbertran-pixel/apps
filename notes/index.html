@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Notes">
 <meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181a" media="(prefers-color-scheme: dark)">
+<meta name="version" content="2026-12-23.001913">
 <title>Notes MEI</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -55,6 +56,8 @@ textarea{width:100%;height:110px;margin-top:12px;font:16px/1.3 ui-monospace,mono
 <main>
   <h1>Què necessito?</h1>
   <p class="soft">La nota que has de treure a cada examen final per arribar al teu objectiu.</p>
+  <p id="resum" style="margin-top:12px"></p>
+  <p class="soft" id="ajuda" style="margin-top:6px"></p>
   <div id="list"></div>
 
   <section class="opts">
@@ -160,11 +163,11 @@ function build(){
   $("assume").value = fmt(S.assume); update();
 }
 function update(){
-  const now = new Date(); now.setHours(0,0,0,0);
+  const now = new Date(), resum = []; now.setHours(0,0,0,0);
   for (const s of SUBJ){
-    const v = views[s.id], sim = v.sim ?? 5, r = calc(s, sim), d = new Date(s.d+"T00:00:00"), dies = Math.round((d-now)/864e5);
+    const v = views[s.id], n0 = calc(s, 5).need, sim = v.sim ?? (n0==null ? 5 : Math.min(10, up1(n0))), r = calc(s, sim), d = new Date(s.d+"T00:00:00"), dies = Math.round((d-now)/864e5);
     v.when.textContent = d.getDate()+" de gener" + (dies>1?` · falten ${dies} dies`:dies===1?" · demà":dies===0?" · avui":"");
-    const parts = []; let cls;
+    v.past = dies<0; const parts = []; let cls;
     v.need.textContent = "";
     if (r.need==null){
       cls = r.nota>=target(s) && !r.sota ? "ok" : r.nota>=5 && !r.sota ? "mid" : "bad";
@@ -172,8 +175,9 @@ function update(){
       if (r.sota) parts.push(s.sota==="examen" ? `Amb menys d'un ${fmt(s.min)} a l'examen, la nota final és la de l'examen.` : `Amb menys d'un ${fmt(s.min)} a l'examen no es fa mitjana.`);
     } else {
       const n = up1(r.need); cls = n>10?"bad":n>7?"mid":"ok";
-      v.need.append(n>10?"No hi arribes":fmt(n,1), el("small",{textContent:n>10?`màxim ${fmt(r.base+r.open*10)}`:`per tenir un ${fmt(target(s))}`}));
-      if (n>10) v.need.style.fontSize="17px"; else v.need.style.fontSize="";
+      if (!v.past) resum.push([n, s.n]);
+      v.need.append(n>10?"No hi arribes":n<=0?"Ja hi ets":fmt(n,1), el("small",{textContent:n>10?`màxim ${fmt(r.base+r.open*10)}`:`per tenir un ${fmt(target(s))}`}));
+      if (n>10||n<=0) v.need.style.fontSize="17px"; else v.need.style.fontSize="";
       v.bar.style.width = Math.min(100,n*10)+"%";
       if (s.min && r.need===s.min) parts.push(`El que mana és la nota mínima de l'examen: ${fmt(s.min)}.`);
       else if (s.min) parts.push(`Nota mínima de l'examen: ${fmt(s.min)}.`);
@@ -185,17 +189,30 @@ function update(){
     v.msg.textContent = parts.join(" ");
     v.need.className = "need "+cls; v.track.className = "track "+cls;
     v.simBox.hidden = r.need==null; v.range.value = sim;
+    v.simBox.style.display = r.need==null ? "none" : "";
     v.out.textContent = `Si trec un ${fmt(sim,1)}: ` + (r.sota && s.sota!=="examen" ? "suspès, no fa mitjana" : `${fmt(r.nota)} de nota final`);
   }
+  capcalera(resum);
+}
+function capcalera(L){
+  L.sort((a,b)=>b[0]-a[0]); const t = L.filter(x=>x[0]>0).slice(0,2).map(x=>`${x[1]} (${x[0]>10?"no hi arribes":fmt(x[0],1)})`);
+  $("resum").textContent = t.length ? `On més et cal: ${t.join(" i ")}.` : "";
+  $("ajuda").textContent = Object.keys(S.g).length ? "" : "Toca una assignatura per posar-hi les teves notes. Si en tens una còpia, fes servir «Importa».";
 }
 $("assume").addEventListener("input",e=>{ const n=parse(e.target.value); e.target.classList.toggle("err",Number.isNaN(n)); if(n!=null&&!Number.isNaN(n)){ S.assume=n; save(); update(); } });
 $("bPes").onclick = () => { const on=document.body.classList.toggle("pesos"); $("bPes").textContent = on?"Fet amb els pesos":"Edita els pesos"; if(on) $("status").textContent="Obre una assignatura: la primera casella és el pes en %."; else $("status").textContent=""; };
 $("bCopy").onclick = async () => { const t=JSON.stringify(S); try{ await navigator.clipboard.writeText(t); $("status").textContent="Copiat. Enganxa-ho a Notes per guardar-ho."; }catch(e){ $("impBox").hidden=false; $("impTxt").value=t; $("status").textContent="Copia el text del quadre i guarda'l."; } };
 $("bImp").onclick = () => { $("impBox").hidden = !$("impBox").hidden; if(!$("impBox").hidden) $("impTxt").focus(); };
 $("impOk").onclick = () => { try{ const o=JSON.parse($("impTxt").value); if(!o||typeof o.g!=="object"||!o.g) throw 0; S=clean(o); save(); build(); $("impTxt").value=""; $("impBox").hidden=true; $("status").textContent=`Carregades ${Object.keys(S.g).length} notes.`; }catch(e){ $("status").textContent="Aquest text no és una còpia vàlida. No s'ha canviat res."; } };
-build();
+build(); navigator.storage?.persist?.().catch(()=>{});
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) update(); });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
+// avisa si hay una version nueva publicada
+(()=>{const ver=document.querySelector('meta[name="version"]').content;let bar=null;
+  const mira=async()=>{if(document.hidden||bar)return;try{const r=await fetch("./",{cache:"no-cache"}),v=r.ok&&/name="version" content="([^"]+)"/.exec(await r.text())?.[1];if(!v||v===ver)return;
+    bar=document.createElement("button");bar.textContent="Hi ha una versió nova. Toca per actualitzar";bar.style.cssText="position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:9;min-height:48px;border:0;border-radius:12px;background:#125e6b;color:#fff;font:600 16px/1.3 -apple-system,system-ui,sans-serif;justify-content:center;margin:0";
+    bar.onclick=()=>location.reload();document.body.append(bar);}catch(e){}};
+  document.addEventListener("visibilitychange",mira);setTimeout(mira,4000);})();
 </script>
 </body>
 </html>

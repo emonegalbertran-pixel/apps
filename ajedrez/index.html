@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Ajedrez">
 <meta name="theme-color" content="#f3f1ea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#181a17" media="(prefers-color-scheme: dark)">
+<meta name="version" content="2026-12-23.001913">
 <title>Mi ajedrez</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -50,6 +51,12 @@ button.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-we
 #rvMsg{margin-top:12px;min-height:72px}#rvMsg b{margin-left:6px}
 .gm{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.gm>div{min-width:0;overflow-wrap:anywhere}.gm button{flex:none}.win{color:var(--win)}.lose{color:var(--lose)}
 .board .can::after{content:"";width:26%;height:26%;border-radius:50%;background:rgba(20,40,20,.38);position:absolute}
+body[data-tab="a"] [data-t]:not([data-t="a"]),body[data-tab="p"] [data-t]:not([data-t="p"]),body[data-tab="j"] [data-t]:not([data-t="j"]){display:none!important}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+#nav button{flex:1;justify-content:center;border:0;border-top:3px solid transparent;border-radius:0;background:none;min-height:54px;color:var(--soft)}#nav button[aria-selected=true]{color:var(--ink);font-weight:650;border-top-color:var(--acc)}
+main{padding-bottom:calc(env(safe-area-inset-bottom) + 90px)!important}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 70px);max-width:528px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:10px;z-index:6}
+#mini{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}#mini .btns{margin:0;flex-wrap:nowrap}
 .tabs{display:flex;flex-wrap:wrap;gap:8px}.tabs button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
 #sM a{color:var(--acc)}
 .goal{display:flex;gap:7px;margin:10px 0 0;align-items:center}.goal i{width:22px;height:8px;border-radius:4px;background:var(--line)}.goal i.y{background:var(--acc)}.goal span{margin-left:6px;font-size:14px;color:var(--soft)}
@@ -61,12 +68,13 @@ button.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-we
 </head>
 <body>
 <main>
-<h1>Mi ajedrez</h1><p class="soft">Qué aperturas te funcionan y qué errores repasar, con tus últimas partidas.</p>
-<form id="who"><label>Dónde juegas<select id="site"><option value="c">Chess.com</option><option value="l">Lichess</option></select></label>
+<h1>Mi ajedrez</h1><p class="soft" id="intro" data-t="a">Pon tu usuario y verás qué te funciona y qué errores repasar.</p>
+<div id="mini" data-t="a" hidden><b id="miniT"></b><div class="btns"><button id="miniR">Actualizar</button><button id="miniC">Cambiar</button></div></div>
+<form id="who" data-t="a"><label>Dónde juegas<select id="site"><option value="c">Chess.com</option><option value="l">Lichess</option></select></label>
 <label>Tu usuario<input id="user" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" maxlength="40"></label>
 <div class="btns"><button class="pri">Cargar mis partidas</button></div></form>
-<p class="soft" id="status" role="status" style="margin-top:12px"></p>
-<section id="sac"><h2>Practica sacrificios</h2>
+<p class="soft" id="status" data-t="a" role="status" style="margin-top:12px"></p>
+<section id="sac" data-t="p"><h2>Practica sacrificios</h2>
   <div class="tabs" id="sT"><button data-k="s">Sacrificios</button><button data-k="g">Sacrificio griego</button><button data-k="m">Gambito Monchess</button></div>
   <p class="soft" id="sI" style="margin-top:10px"></p>
   <label id="sLv">Nivel<select id="sL"><option value="0">Fácil</option><option value="1">Medio</option><option value="2">Difícil</option></select></label>
@@ -75,7 +83,10 @@ button.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-we
     <div class="btns"><button id="sHi">Pista</button><button id="sSo">Ver solución</button><button class="pri" id="sN">Siguiente</button></div></div>
   <p class="soft" id="sSc" style="margin-top:10px"></p>
 </section>
-<section id="jug"><h2>Juega una partida</h2>
+<section id="tr" data-t="p" hidden><h2>Entrena con tus errores</h2><div class="goal" id="goal"></div><p class="soft" id="trInfo" style="margin-top:8px"></p>
+    <div class="btns"><button id="an"></button></div><p class="soft" id="anSt" role="status" style="margin-top:8px"></p>
+    <div id="play"><div id="board" class="board" role="group" aria-label="Tablero"></div><p id="msg" role="status"></p><div class="btns"><button id="hint">Pista</button><button id="show">Ver la mejor</button><button class="pri" id="nxt">Siguiente</button><a class="b" id="link" target="_blank" rel="noopener">Abrir la partida</a></div></div></section>
+<section id="jug" data-t="j"><h2>Juega una partida</h2>
   <div id="jS"><p class="soft">Contra el motor, para probar tus sacrificios. Al acabar la revisas jugada a jugada.</p>
     <label>Rival<select id="jL"></select></label>
     <label>Empezar desde<select id="jF"><option value="n">Posición inicial</option><option value="m">Gambito Monchess (blancas)</option></select></label>
@@ -96,14 +107,12 @@ button.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-we
     <div class="mv" id="rvM"></div><table class="ct" id="rvC"></table>
     <p class="soft" style="margin-top:12px">Clasificación propia hecha con Stockfish. Se parece a la de Chess.com, pero no siempre coincidirá.</p></div>
 </section>
-<div id="out" hidden>
+<div id="out" data-t="a" hidden>
   <h2>Tus estadísticas</h2><div class="tabs" id="fil" role="group" aria-label="Ritmo de juego"></div>
   <p class="sum" id="sum"></p><p class="soft" id="sub"></p>
   <h2>Tus partidas</h2><p class="soft">Elige una y verás cada jugada: brillantes, buenas, errores y cuál era la mejor.</p><div id="gl"></div><button id="glMore" style="margin-top:8px">Ver más partidas</button>
-  <h2>Qué trabajar</h2><div id="plan"></div>
-  <section id="tr"><h2>Entrena con tus errores</h2><div class="goal" id="goal"></div><p class="soft" id="trInfo" style="margin-top:8px"></p>
-    <div class="btns"><button id="an"></button></div><p class="soft" id="anSt" role="status" style="margin-top:8px"></p>
-    <div id="play"><div id="board" class="board" role="group" aria-label="Tablero"></div><p id="msg" role="status"></p><div class="btns"><button id="hint">Pista</button><button id="show">Ver la mejor</button><button class="pri" id="nxt">Siguiente</button><a class="b" id="link" target="_blank" rel="noopener">Abrir la partida</a></div></div></section>
+  <h2>Qué trabajar</h2><div id="plan"></div><button id="irTr" style="margin-top:8px">Entrenar mis errores</button>
+
   <h2>Tu nivel</h2><div id="elo"></div>
   <h2>Con blancas</h2><div id="ow"></div>
   <h2>Con negras</h2><div id="ob"></div>
@@ -111,6 +120,8 @@ button.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-we
   <h2>Derrotas rápidas</h2><div id="fast"></div>
 </div>
 </main>
+<nav id="nav" role="tablist" aria-label="Secciones"><button role="tab" data-k="a">Partidas</button><button role="tab" data-k="p">Practicar</button><button role="tab" data-k="j">Jugar</button></nav>
+<div id="toast" role="status" hidden></div>
 <script src="ejercicios.js"></script>
 <script>
 "use strict";
@@ -185,7 +196,13 @@ async function chesscom(u,prog,old=[]){
   }
   return{g,q:[],an:{}};
 }
-let busy=false,loading=false,dirty=false;
+let busy=false,loading=false,dirty=false,cambia=false,tT=0;
+const aviso=t=>{$("toast").textContent=t;$("toast").hidden=false;clearTimeout(tT);tT=setTimeout(()=>{$("toast").hidden=true;},4000);};
+function muestra(){ // qué se ve según haya revisión abierta y partidas cargadas
+  const rev=!$("rev").hidden,hay=S.g.length>0;$("nav").hidden=$("sac").hidden=$("jug").hidden=$("status").hidden=rev;$("out").hidden=rev||!hay;$("tr").hidden=rev||!(hay||S.q.length);
+  $("who").hidden=rev||(hay&&!cambia);$("mini").hidden=rev||!hay||cambia;$("intro").hidden=rev||hay;$("miniT").textContent=S.user;}
+function pest(k){S.tab=k;document.body.dataset.tab=k;for(const b of $("nav").children)b.setAttribute("aria-selected",b.dataset.k===k);}
+for(const b of $("nav").children)b.onclick=()=>{pest(b.dataset.k);save();scrollTo(0,0);};
 const hm=t=>new Date(t).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
 async function load(site,user,soft){ // soft: búsqueda automática, sin molestar
   if(loading||(busy&&!soft))return;loading=true;$("status").textContent=soft?"Buscando partidas nuevas…":"Descargando tus partidas… puede tardar unos segundos.";
@@ -197,9 +214,9 @@ async function load(site,user,soft){ // soft: búsqueda automática, sin molesta
     if(!r.g.length)$("status").textContent="Ese usuario existe, pero no tiene partidas normales recientes.";
     else{
       const same=S.site===site&&S.user.toLowerCase()===user.toLowerCase(),o=same?S:NEW(),have=new Set(r.q.map(q=>q.u));
-      S={...o,sx:S.sx,sp:S.sp,lg:S.lg,cg:S.cg,fil:S.fil,v:4,site,user,at:Date.now(),g:r.g,an:{...o.an,...r.an},q:[...r.q,...S.q.filter(q=>q.u.startsWith("local-")&&!same),...o.q.filter(q=>q.e&&!have.has(q.u))]};
+      S={...o,tab:S.tab,sx:S.sx,sp:S.sp,lg:S.lg,cg:S.cg,fil:S.fil,v:4,site,user,at:Date.now(),g:r.g,an:{...o.an,...r.an},q:[...r.q,...S.q.filter(q=>q.u.startsWith("local-")&&!same),...o.q.filter(q=>q.e&&!have.has(q.u))]};
       save();$("status").textContent=(mio?nuevas?`${nuevas} ${nuevas===1?"partida nueva":"partidas nuevas"}. `:"No hay partidas nuevas. ":"")+`Actualizado a las ${hm(S.at)}.`;
-      if(!$("rev").hidden||running)dirty=true;else if(nuevas||!soft)render(soft);}
+      cambia=false;muestra();if(!$("rev").hidden||running)dirty=true;else if(nuevas||!soft)render(soft);}
   }catch(e){$("status").textContent=e.message==="nouser"?"No encuentro ese usuario. Revisa el nombre y la web.":/^http 429/.test(e.message)?"La web pide esperar un minuto antes de volver a probar.":"No se han podido descargar las partidas. Revisa la conexión y vuelve a probar.";}
   loading=false;
 }
@@ -431,8 +448,8 @@ function games(){
 }
 let backY=0;
 async function openGame(x){
-  if(running||busy){$("status").textContent="";$("anSt").textContent="Espera a que acabe lo que está en marcha, o páralo.";$("an").scrollIntoView({block:"center"});return;}
-  backY=scrollY;$("who").hidden=$("sac").hidden=$("jug").hidden=true;$("out").hidden=true;$("status").textContent="";$("rev").hidden=false;$("rvBody").hidden=true;scrollTo(0,0);
+  if(running||busy){aviso(running?"Hay un análisis en marcha. Espera a que acabe o páralo en Practicar.":"El motor está pensando su jugada. Prueba en un momento.");return;}
+  backY=scrollY;$("rev").hidden=false;muestra();$("rvBody").hidden=true;scrollTo(0,0);
   $("rvT").textContent=`${x.e==="Sin acabar"?"Sin acabar":RES[x.r][0]} contra ${x.op}`;$("rvLink").hidden=x.u.startsWith("local-");$("rvLink").href=x.u;$("rvS").textContent="";R=null;
   if(!S.rv[x.u]){
     running=busy=true;stop=false;let lock=null,ok=false;try{lock=await navigator.wakeLock?.request("screen");}catch(e){}
@@ -477,7 +494,7 @@ function paint(B,b,flip,marks,tags,tapf){
 }
 $("r0").onclick=()=>view(0);$("r1").onclick=()=>view(R.k-1);$("r2").onclick=()=>view(R.k+1);$("r3").onclick=()=>view(R.u.length);
 $("rvKey").onclick=()=>{if(!R)return;const L=[...R.rv.k].map((c,i)=>"rnmx".includes(c)?i+1:0).filter(Boolean),n=L.find(j=>j>R.k)??L[0];if(n)view(n);else $("rvMsg").textContent="En esta partida no hay errores ni jugadas destacadas.";};
-$("rvBack").onclick=()=>{if(running)stop=true;R=null;$("rev").hidden=true;$("who").hidden=$("sac").hidden=$("jug").hidden=false;$("out").hidden=!S.g.length;games();pruebas();if(!S.g.length){scrollTo(0,backY);return;}if(dirty){dirty=false;render(true);}else{trainer(!cur||cur.over);plan();}scrollTo(0,backY);};
+$("rvBack").onclick=()=>{if(running)stop=true;R=null;$("rev").hidden=true;muestra();games();pruebas();if(!S.g.length){scrollTo(0,backY);return;}if(dirty){dirty=false;render(true);}else{trainer(!cur||cur.over);plan();}scrollTo(0,backY);};
 $("glMore").onclick=()=>{shownG+=12;games();};
 /* ---- entrenamiento: repaso espaciado y meta diaria ---- */
 const GOAL=5,DAY=864e5,GAP=[1,3,7,21,60];
@@ -522,7 +539,7 @@ function openings(box,c){box.textContent="";const by={};for(const x of V())if(x.
   for(const[n,a]of L){const w=a.filter(x=>x.r>0).length,l=a.filter(x=>x.r<0).length,bar=el("div",{className:"bar"},el("i",{className:"g",style:`width:${100*w/a.length}%`}),el("i",{style:`width:${100*(a.length-w-l)/a.length}%`}),el("i",{className:"p",style:`width:${100*l/a.length}%`}));
     box.append(el("div",{className:"op"},el("div",{className:"t"},el("span",{textContent:n}),el("span",{textContent:score(a)+" %"})),bar,el("p",{className:"soft",textContent:`${a.length} ${a.length===1?"partida":"partidas"}: ${w} ganadas, ${l} perdidas`})));}}
 function render(soft){
-  $("site").value=S.site;$("user").value=S.user;if(!S.g.length)return;$("out").hidden=false;filtro();
+  $("site").value=S.site;$("user").value=S.user;muestra();if(!S.g.length)return;filtro();
   const w=V().filter(x=>x.r>0).length,l=V().filter(x=>x.r<0);
   $("sum").textContent=`${w} ganadas, ${l.length} perdidas, ${V().length-w-l.length} tablas`;
   $("sub").textContent=`Últimas ${V().length} partidas, hasta el ${new Date(V()[0].d).toLocaleDateString("es-ES")}.`;
@@ -556,8 +573,17 @@ $("hint").onclick=()=>{cur.help=true;draw();$("msg").textContent=`Mueve la pieza
 $("an").onclick=analyse;
 $("show").onclick=()=>end("");$("nxt").onclick=next;
 $("who").onsubmit=e=>{e.preventDefault();const u=$("user").value.trim();if(!/^[\w-]{2,40}$/.test(u)){$("status").textContent="Escribe tu usuario, sin espacios.";return;}document.activeElement?.blur();load($("site").value,u);};
+$("miniR").onclick=()=>load(S.site,S.user);$("miniC").onclick=()=>{cambia=true;muestra();$("user").focus();};
+$("irTr").onclick=()=>{pest("p");save();$("tr").scrollIntoView();};
+pest(["a","p","j"].includes(S.tab)?S.tab:"a");navigator.storage?.persist?.().catch(()=>{});
 sHead();render();pruebas();if(S.cg)jStart(S.cg);if(S.user){if(S.v!==4)load(S.site,S.user);else refresca(1);}
-if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
+// avisa si hay una version nueva publicada
+(()=>{const ver=document.querySelector('meta[name="version"]').content;let bar=null;
+  const mira=async()=>{if(document.hidden||bar)return;try{const r=await fetch("./",{cache:"no-cache"}),v=r.ok&&/name="version" content="([^"]+)"/.exec(await r.text())?.[1];if(!v||v===ver)return;
+    bar=document.createElement("button");bar.textContent="Hay una versión nueva. Toca para actualizar";bar.style.cssText="position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 8px);z-index:9;min-height:48px;border:0;border-radius:12px;background:#125e6b;color:#fff;font:600 16px/1.3 -apple-system,system-ui,sans-serif;justify-content:center;margin:0";
+    bar.onclick=()=>location.reload();document.body.append(bar);}catch(e){}};
+  document.addEventListener("visibilitychange",mira);setTimeout(mira,4000);})();
 </script>
 </body>
 </html>
