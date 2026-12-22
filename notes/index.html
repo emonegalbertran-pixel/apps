@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notes">
+<meta name="theme-color" content="#f4f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14181a" media="(prefers-color-scheme: dark)">
+<title>Notes MEI</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#1c2426;--soft:#5d686b;--line:#dde1dc;--ok:#1d7a4c;--mid:#a35c00;--bad:#b3261e;--accent:#125e6b;--track:#e6e9e4}
+@media (prefers-color-scheme:dark){:root{--bg:#14181a;--card:#1e2426;--ink:#eef1ef;--soft:#a3aeb0;--line:#323b3d;--ok:#62cf97;--mid:#f0ad4e;--bad:#ff8a80;--accent:#6fc7d6;--track:#30393b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:620px;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
+p{margin:0}.soft{color:var(--soft);font-size:14px}
+details.as{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:12px}
+summary{list-style:none;cursor:pointer;padding:14px 16px}
+summary::-webkit-details-marker{display:none}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.name{font-weight:650}
+.need{text-align:right;flex:none;font-size:26px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.need small{display:block;font-size:12px;font-weight:500;color:var(--soft);margin-top:3px}
+.ok{color:var(--ok)}.mid{color:var(--mid)}.bad{color:var(--bad)}
+.track{height:6px;border-radius:3px;background:var(--track);margin-top:12px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:currentColor}
+.body{padding:0 16px 16px;border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row label{flex:1;min-width:0}
+.row label span{display:block;font-size:13px;color:var(--soft)}
+input[type=text]{font:inherit;font-variant-numeric:tabular-nums;width:72px;height:44px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input.w{display:none;width:66px}
+.pesos input.w{display:block}
+input.err{border-color:var(--bad);outline:1px solid var(--bad)}
+.msg{margin-top:12px}
+.sim{margin-top:14px;padding-top:4px}
+.sim output{font-weight:700}
+input[type=range]{width:100%;height:36px;accent-color:var(--accent)}
+.opts{margin-top:24px}
+button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+textarea{width:100%;height:110px;margin-top:12px;font:16px/1.3 ui-monospace,monospace;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:10px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Què necessito?</h1>
+  <p class="soft">La nota que has de treure a cada examen final per arribar al teu objectiu.</p>
+  <div id="list"></div>
+
+  <section class="opts">
+    <div class="row"><label for="assume">Nota que suposo al que encara no té nota<span>Treballs i pràctiques pendents, no els exàmens</span></label><input type="text" inputmode="decimal" id="assume"></div>
+    <div class="btns">
+      <button id="bPes">Edita els pesos</button>
+      <button id="bCopy">Còpia de seguretat</button>
+      <button id="bImp">Importa</button>
+    </div>
+    <div id="impBox" hidden>
+      <textarea id="impTxt" aria-label="Text de la còpia" placeholder="Enganxa aquí el text de la còpia"></textarea>
+      <div class="btns"><button class="pri" id="impOk">Carrega les notes</button></div>
+    </div>
+    <p class="soft msg" id="status" role="status"></p>
+    <p class="soft msg">Les notes només es guarden en aquest mòbil.</p>
+  </section>
+</main>
+<script>
+"use strict";
+const KEY = "notes-mei-v1";
+// ex: es fa el dia de l'examen final. min: nota mínima de l'examen. sota: "nomitjana" | "examen"
+const SUBJ = [
+  {id:"mht", n:"Màquines Hidràuliques i Tèrmiques", d:"2027-01-11", min:4, parts:[
+    ["dossier","Dossier de pràctiques",20],["parcial","Problema parcial",20],["final","Examen final",60,1]]},
+  {id:"est", n:"Estructures", d:"2027-01-12", min:5, parts:[
+    ["met1","Metàl·lica, exercici 1",6.25],["met2","Metàl·lica, exercici 2",6.25],["met3","Metàl·lica, exercici 3",6.25],["metp","Metàl·lica, pràctiques",6.25],
+    ["for1","Formigó, parcial 1",8.333],["for2","Formigó, parcial 2",8.333],["for3","Formigó, parcial 3",8.334],["final","Examen final",50,1]]},
+  {id:"diam", n:"DiAM", d:"2027-01-14", min:4, sota:"examen", parts:[
+    ["rex1","REX 1",30],["rex2","REX 2",30],["final","Examen final",40,1]]},
+  {id:"ins", n:"Instrumentació Industrial", d:"2027-01-18", min:0, nota:"No té recuperació.", parts:[
+    ["quest","Qüestionaris previs",2.4],["exprac","Examen de pràctiques",21.6],["nt","Examen de teoria",38,1],["nprob","Examen de problemes",38,1]]},
+  {id:"dee", n:"Direcció Estratègica", d:"2027-01-20", min:0, nota:"La prova individual no es recupera.", parts:[
+    ["ext","Casos d'anàlisi externa",10],["int","Casos d'anàlisi interna",10],["form","Casos de formulació",5],["pla","Pla estratègic en grup",40],["final","Prova individual",35,1]]},
+  {id:"inst", n:"Instal·lacions Industrials", d:"2027-01-22", min:4, parts:[
+    ["pac","PAC",15],["treb","Treballs i laboratori",25],["final","Examen final",60,1]]}
+];
+const $ = id => document.getElementById(id);
+const el = (t, p={}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+const fmt = (x, d=2) => (Math.round(x*10**d)/10**d).toString().replace(".", ",");
+const up1 = x => Math.ceil(x*10 - 1e-9)/10; // arrodonit amunt: amb aquesta nota segur que hi arribes
+function parse(s, max=10){ s = String(s).trim().replace(",", "."); if (s==="") return null; const n = Number(s); return Number.isFinite(n) && n>=0 && n<=max ? n : NaN; }
+
+let S = {g:{}, t:{}, w:{}, assume:6};
+function clean(o){
+  const r = {g:{}, t:{}, w:{}, assume:6}, num = (v,m) => typeof v==="number" && v>=0 && v<=m;
+  if (!o || typeof o!=="object") return r;
+  for (const s of SUBJ){
+    if (num(o.t?.[s.id],10)) r.t[s.id] = o.t[s.id];
+    for (const p of s.parts){ const k = s.id+"."+p[0];
+      if (num(o.g?.[k],10)) r.g[k] = o.g[k];
+      if (num(o.w?.[k],100)) r.w[k] = o.w[k]; }
+  }
+  if (num(o.assume,10)) r.assume = o.assume;
+  return r;
+}
+try { S = clean(JSON.parse(localStorage.getItem(KEY))); } catch(e){}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ $("status").textContent = "No s'ha pogut guardar en aquest dispositiu."; } }
+
+const wOf = (s,p) => S.w[s.id+"."+p[0]] ?? p[2];
+const target = s => S.t[s.id] ?? 5;
+function calc(s, sim){
+  let base=0, open=0, sum=0; const pend=[], exs=[];
+  for (const p of s.parts){
+    const w = wOf(s,p), g = S.g[s.id+"."+p[0]]; sum += w;
+    if (g!=null){ base += g*w/100; if (p[3]) exs.push(g); }
+    else if (p[3]) open += w/100;
+    else { base += S.assume*w/100; pend.push(p[1]); }
+  }
+  const need = open ? Math.max(s.min, (target(s)-base)/open, 0) : null;
+  const x = open ? sim : Math.min(...exs);
+  let nota = base + (open ? open*sim : 0), sota = x < s.min;
+  if (sota && s.sota==="examen") nota = x;
+  return {base, open, sum, pend, need, nota, sota};
+}
+const views = {};
+function build(){
+  const list = $("list"); list.textContent = "";
+  for (const s of SUBJ){
+    const v = views[s.id] = {sim: views[s.id]?.sim};
+    v.need = el("div",{className:"need"}); v.bar = el("i"); v.track = el("div",{className:"track"}, v.bar);
+    v.when = el("div",{className:"soft"});
+    v.card = el("details",{className:"as"}, el("summary",{}, el("div",{className:"top"}, el("div",{}, el("div",{className:"name",textContent:s.n}), v.when), v.need), v.track));
+    const body = el("div",{className:"body"});
+    const field = (id, name, sub, val, on, wkey, w) => {
+      const i = el("input",{type:"text",inputMode:"decimal",id,value:val==null?"":fmt(val,3),placeholder:"–"});
+      i.addEventListener("input",()=>{ const n=parse(i.value); i.classList.toggle("err",Number.isNaN(n)); if(!Number.isNaN(n)){ on(n); save(); update(); } });
+      const lab = el("label",{htmlFor:id}, name, el("span",{textContent:sub})), r = el("div",{className:"row"}, lab);
+      if (wkey){
+        const wi = el("input",{type:"text",inputMode:"decimal",className:"w",value:fmt(w,3)}); wi.setAttribute("aria-label","Pes de "+name+" en %");
+        wi.addEventListener("input",()=>{ const n=parse(wi.value,100); wi.classList.toggle("err",Number.isNaN(n)); if(n!=null&&!Number.isNaN(n)){ S.w[wkey]=n; lab.lastChild.textContent=fmt(n)+" %"; save(); update(); } });
+        r.append(wi);
+      }
+      r.append(i); return r;
+    };
+    body.append(field("t-"+s.id,"Objectiu","Nota final que vull",target(s),n=>{ if(n==null) delete S.t[s.id]; else S.t[s.id]=n; }));
+    for (const p of s.parts){ const k=s.id+"."+p[0]; body.append(field("g-"+k,p[1],fmt(wOf(s,p))+" %",S.g[k],n=>{ if(n==null) delete S.g[k]; else S.g[k]=n; },k,wOf(s,p))); }
+    v.msg = el("p",{className:"msg"});
+    v.range = el("input",{type:"range",min:0,max:10,step:0.1}); v.range.setAttribute("aria-label","Nota simulada a l'examen de "+s.n);
+    v.out = el("output"); v.simBox = el("div",{className:"sim"}, v.out, v.range);
+    v.range.addEventListener("input",()=>{ v.sim=Number(v.range.value); update(); });
+    body.append(v.msg, v.simBox); v.card.append(body); list.append(v.card);
+  }
+  $("assume").value = fmt(S.assume); update();
+}
+function update(){
+  const now = new Date(); now.setHours(0,0,0,0);
+  for (const s of SUBJ){
+    const v = views[s.id], sim = v.sim ?? 5, r = calc(s, sim), d = new Date(s.d+"T00:00:00"), dies = Math.round((d-now)/864e5);
+    v.when.textContent = d.getDate()+" de gener" + (dies>1?` · falten ${dies} dies`:dies===1?" · demà":dies===0?" · avui":"");
+    const parts = []; let cls;
+    v.need.textContent = "";
+    if (r.need==null){
+      cls = r.nota>=target(s) && !r.sota ? "ok" : r.nota>=5 && !r.sota ? "mid" : "bad";
+      v.need.append(fmt(r.nota), el("small",{textContent:r.sota?"sota el mínim":"nota final"})); v.bar.style.width = Math.min(100,r.nota*10)+"%";
+      if (r.sota) parts.push(s.sota==="examen" ? `Amb menys d'un ${fmt(s.min)} a l'examen, la nota final és la de l'examen.` : `Amb menys d'un ${fmt(s.min)} a l'examen no es fa mitjana.`);
+    } else {
+      const n = up1(r.need); cls = n>10?"bad":n>7?"mid":"ok";
+      v.need.append(n>10?"No hi arribes":fmt(n,1), el("small",{textContent:n>10?`màxim ${fmt(r.base+r.open*10)}`:`per tenir un ${fmt(target(s))}`}));
+      if (n>10) v.need.style.fontSize="17px"; else v.need.style.fontSize="";
+      v.bar.style.width = Math.min(100,n*10)+"%";
+      if (s.min && r.need===s.min) parts.push(`El que mana és la nota mínima de l'examen: ${fmt(s.min)}.`);
+      else if (s.min) parts.push(`Nota mínima de l'examen: ${fmt(s.min)}.`);
+      if (s.parts.filter(p=>p[3]&&S.g[s.id+"."+p[0]]==null).length>1) parts.push("És la mitjana que necessites entre els dos exàmens.");
+    }
+    if (r.pend.length) parts.push(`Comptant un ${fmt(S.assume)} a: ${r.pend.join(", ")}.`);
+    if (s.nota) parts.push(s.nota);
+    if (Math.abs(r.sum-100)>0.05) parts.push(`Atenció: els pesos sumen ${fmt(r.sum)} %, no 100 %.`);
+    v.msg.textContent = parts.join(" ");
+    v.need.className = "need "+cls; v.track.className = "track "+cls;
+    v.simBox.hidden = r.need==null; v.range.value = sim;
+    v.out.textContent = `Si trec un ${fmt(sim,1)}: ` + (r.sota && s.sota!=="examen" ? "suspès, no fa mitjana" : `${fmt(r.nota)} de nota final`);
+  }
+}
+$("assume").addEventListener("input",e=>{ const n=parse(e.target.value); e.target.classList.toggle("err",Number.isNaN(n)); if(n!=null&&!Number.isNaN(n)){ S.assume=n; save(); update(); } });
+$("bPes").onclick = () => { const on=document.body.classList.toggle("pesos"); $("bPes").textContent = on?"Fet amb els pesos":"Edita els pesos"; if(on) $("status").textContent="Obre una assignatura: la primera casella és el pes en %."; else $("status").textContent=""; };
+$("bCopy").onclick = async () => { const t=JSON.stringify(S); try{ await navigator.clipboard.writeText(t); $("status").textContent="Copiat. Enganxa-ho a Notes per guardar-ho."; }catch(e){ $("impBox").hidden=false; $("impTxt").value=t; $("status").textContent="Copia el text del quadre i guarda'l."; } };
+$("bImp").onclick = () => { $("impBox").hidden = !$("impBox").hidden; if(!$("impBox").hidden) $("impTxt").focus(); };
+$("impOk").onclick = () => { try{ const o=JSON.parse($("impTxt").value); if(!o||typeof o.g!=="object"||!o.g) throw 0; S=clean(o); save(); build(); $("impTxt").value=""; $("impBox").hidden=true; $("status").textContent=`Carregades ${Object.keys(S.g).length} notes.`; }catch(e){ $("status").textContent="Aquest text no és una còpia vàlida. No s'ha canviat res."; } };
+build();
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) update(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
