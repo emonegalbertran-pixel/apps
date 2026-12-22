@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Barça">
+<meta name="theme-color" content="#0b2a63">
+<title>Barça</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+:root{--bg:#f5f3f1;--card:#fff;--ink:#1a1d2b;--soft:#5e6275;--line:#dedbd8;--blau:#0b2a63;--grana:#a3123f;--win:#1a7548;--lose:#b3261e;--link:#1b4aa0;--me:#eaeffa}
+@media (prefers-color-scheme:dark){:root{--bg:#10131d;--card:#1b2030;--ink:#f0f1f6;--soft:#a5abc0;--line:#2f3548;--win:#69d29d;--lose:#ff8f86;--link:#9fbcff;--me:#26304c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+header{background:var(--blau);color:#fff;border-bottom:6px solid var(--grana);padding:calc(env(safe-area-inset-top) + 18px) 16px 20px}
+.in,main{max-width:620px;margin:auto}
+main{padding:4px 16px calc(env(safe-area-inset-bottom) + 40px)}
+header p{color:#cfd9ef;margin:0}
+h1{font-size:27px;line-height:1.15;margin:4px 0 6px;letter-spacing:-.01em}
+#cd{font-size:40px;font-weight:750;line-height:1.1;margin:14px 0 0;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#fff}
+#warn{margin-top:10px;color:#ffd98a}
+h2{font-size:18px;margin:28px 0 4px}
+.soft{color:var(--soft);font-size:14px;margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.row>div:first-child{min-width:0;overflow-wrap:anywhere}
+.sc{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.win{color:var(--win)}.lose{color:var(--lose)}
+.pr{display:flex;align-items:center;gap:6px;flex:none}
+.pr input{width:46px;height:44px;text-align:center;font:inherit;font-size:17px;font-weight:650;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}
+th{font-size:13px;font-weight:500;color:var(--soft);text-align:right;padding:4px}
+td{padding:8px 4px;border-top:1px solid var(--line);text-align:right}
+th:nth-child(2),td:nth-child(2){text-align:left}
+tr.me td{background:var(--me);font-weight:700}
+button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;margin-top:12px}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+</style>
+</head>
+<body>
+<header><div class="in"><p id="comp">Cargando el calendario…</p><h1 id="title">Barça</h1><p id="when"></p><p id="cd"></p><p id="warn"></p></div></header>
+<main>
+  <h2>Próximos partidos</h2><p class="soft" id="pts"></p><div id="next"></div>
+  <h2>Resultados</h2><div id="res"></div>
+  <h2>Liga</h2><div id="tab"></div><button id="more" hidden></button>
+  <p class="soft" id="status" role="status" style="margin-top:22px"></p><button id="reload">Actualizar</button>
+</main>
+<script>
+"use strict";
+const KEY="barca-v1",ID="83",API="https://site.api.espn.com/apis/";
+const $=id=>document.getElementById(id);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e;};
+const EX={"2027-01-11":"Màquines","2027-01-12":"Estructures","2027-01-14":"DiAM","2027-01-18":"Instrumentació","2027-01-20":"DEE","2027-01-22":"Instal·lacions"};
+const LG=[[/champions/i,"Champions"],[/copa del rey/i,"Copa del Rey"],[/super ?cup|supercopa/i,"Supercopa"],[/laliga/i,"Liga"],[/friendly/i,"Amistoso"]];
+const lg=n=>LG.find(x=>x[0].test(n||""))?.[1]??(n||"Partido");
+let S={fx:[],rs:[],tb:[],at:0,pr:{}}; // pr: {id:{g,c,r?:[gf,gc]}} goles del Barça primero
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.fx)&&Array.isArray(o.rs)&&Array.isArray(o.tb)&&o.pr)S=o;}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+let all=false,err="";
+function map(e){
+  const c=e.competitions?.[0];if(!c)return null;const me=c.competitors.find(x=>String(x.team?.id??x.id)===ID),ot=c.competitors.find(x=>x!==me);if(!me||!ot)return null;
+  const n=x=>{const v=x.score?.value??x.score?.displayValue??x.score;return v==null||v===""?null:Number(v);};
+  return{id:String(e.id),d:e.date,tv:e.timeValid!==false,l:lg(e.league?.name),h:me.homeAway==="home",o:ot.team.displayName,g:n(me),c:n(ot),done:!!c.status?.type?.completed,pen:/PEN/.test(c.status?.type?.name||""),w:me.winner===true};
+}
+async function get(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json();}
+async function load(){
+  $("status").textContent="Actualizando…";err="";
+  const T=API+"site/v2/sports/soccer/all/teams/"+ID+"/schedule";
+  const [f,r,t]=await Promise.allSettled([get(T+"?fixture=true"),get(T),get(API+"v2/sports/soccer/esp.1/standings")]);
+  try{
+    const ok=x=>x.status==="fulfilled",L=x=>x.value.events.map(map).filter(Boolean);
+    if(ok(f))S.fx=L(f).filter(m=>!m.done).sort((a,b)=>a.d.localeCompare(b.d));
+    if(ok(r))S.rs=L(r).filter(m=>m.done&&Number.isFinite(m.g)&&Number.isFinite(m.c)).sort((a,b)=>b.d.localeCompare(a.d));
+    if(ok(t))S.tb=t.value.children[0].standings.entries.map(e=>{const s=n=>e.stats.find(x=>x.name===n)?.displayValue??"";return{n:e.team.displayName,me:String(e.team.id)===ID,p:Number(s("rank")),j:s("gamesPlayed"),dg:s("pointDifferential"),pt:s("points")};}).sort((a,b)=>a.p-b.p);
+    for(const m of S.rs)if(S.pr[m.id])S.pr[m.id].r=[m.g,m.c];
+    if([f,r,t].every(ok))S.at=Date.now();else err="No se han podido actualizar todos los datos.";
+  }catch(e){err="Los datos han llegado en un formato que no reconozco.";}
+  save();render();
+}
+const puntos=p=>!p.r?null:p.g===p.r[0]&&p.c===p.r[1]?3:Math.sign(p.g-p.c)===Math.sign(p.r[0]-p.r[1])?1:0;
+const dia=(m,o={weekday:"short",day:"numeric",month:"short"})=>new Date(m.d).toLocaleDateString("es-ES",o);
+const hora=m=>m.tv?new Date(m.d).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):"hora por confirmar";
+const cruce=m=>m.h?`Barça – ${m.o}`:`${m.o} – Barça`;
+const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+function examen(m){const d=new Date(m.d),a=EX[key(d)],n=new Date(d);n.setDate(n.getDate()+1);const b=EX[key(n)];return a?`Ese día tienes examen de ${a}.`:b?`Al día siguiente tienes examen de ${b}.`:"";}
+const prox=()=>S.fx.filter(m=>Date.parse(m.d)>Date.now()-150*6e4);
+let shown="";
+function tick(){
+  const m=prox()[0];if((m?.id??"")!==shown){render();return;}
+  if(!m)return;const t=Date.parse(m.d)-Date.now();
+  if(t<=0){$("cd").textContent="En juego";return;}
+  const D=Math.floor(t/864e5),H=Math.floor(t/36e5)%24,M=Math.floor(t/6e4)%60,s=Math.floor(t/1e3)%60;
+  if(!m.tv){const a=new Date();a.setHours(0,0,0,0);const b=new Date(m.d);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);$("cd").textContent=n===0?"Hoy":n===1?"Mañana":`${n} días`;return;}
+  $("cd").textContent=D?`${D} d ${H} h ${M} min`:`${H} h ${M} min ${s} s`;
+}
+function render(){
+  const P=prox(),m=P[0];shown=m?.id??"";
+  $("comp").textContent=m?`${m.l} · ${m.h?"en casa":"fuera"}`:S.at?"Sin partidos programados":"Sin datos todavía";
+  $("title").textContent=m?cruce(m):"Barça";$("when").textContent=m?`${dia(m,{weekday:"long",day:"numeric",month:"long"})}, ${hora(m)}`:"";$("cd").textContent="";$("warn").textContent=m?examen(m):"";
+  const done=Object.values(S.pr).filter(p=>p.r),tot=done.reduce((a,p)=>a+puntos(p),0);
+  $("pts").textContent=done.length?`Tus pronósticos: ${tot} puntos en ${done.length} partidos.`:"Pon tu pronóstico: 3 puntos si clavas el resultado, 1 si aciertas quién gana.";
+  const nx=$("next");nx.textContent="";
+  for(const x of P.slice(0,6)){
+    const ex=examen(x),info=el("div",{},el("div",{textContent:cruce(x)}),el("p",{className:"soft",textContent:`${x.l} · ${dia(x)}, ${hora(x)}`}));
+    if(ex&&x!==m)info.append(el("p",{className:"soft lose",textContent:ex}));
+    const lock=Date.parse(x.d)<=Date.now(),p=S.pr[x.id];
+    // casillas en el mismo orden que el cruce
+    const mk=(mine,who)=>{const i=el("input",{type:"text",inputMode:"numeric",maxLength:2,disabled:lock});i.setAttribute("aria-label",`Goles de ${who}`);i.dataset.k=mine?"g":"c";return i;};
+    const a=mk(x.h,x.h?"Barça":x.o),b=mk(!x.h,x.h?x.o:"Barça");if(p){a.value=p[a.dataset.k];b.value=p[b.dataset.k];}
+    const on=()=>{for(const i of[a,b])i.value=i.value.replace(/\D/g,"");if(Date.parse(x.d)<=Date.now())return;if(a.value&&b.value)S.pr[x.id]={[a.dataset.k]:Number(a.value),[b.dataset.k]:Number(b.value)};else delete S.pr[x.id];save();};
+    a.oninput=on;b.oninput=on;
+    nx.append(el("div",{className:"row"},info,el("div",{className:"pr"},a,"–",b)));
+  }
+  if(!P.length)nx.append(el("p",{className:"soft",textContent:"No hay partidos en el calendario."}));
+  const rs=$("res");rs.textContent="";
+  for(const x of S.rs.slice(0,8)){const r=Math.sign(x.g-x.c),p=S.pr[x.id],k=p&&puntos(p);
+    const sub=`${x.l} · ${dia(x)}`+(x.pen?` · ${x.w?"ganado":"perdido"} en los penaltis`:"")+(p?` · dijiste ${x.h?p.g+"–"+p.c:p.c+"–"+p.g}: ${k} ${k===1?"punto":"puntos"}`:"");
+    rs.append(el("div",{className:"row"},el("div",{},el("div",{textContent:cruce(x)}),el("p",{className:"soft",textContent:sub})),el("div",{className:"sc "+(r>0?"win":r<0?"lose":""),textContent:x.h?`${x.g}–${x.c}`:`${x.c}–${x.g}`})));}
+  if(!S.rs.length)rs.append(el("p",{className:"soft",textContent:"Todavía no hay resultados."}));
+  const tb=$("tab");tb.textContent="";
+  if(S.tb.length){const i=S.tb.findIndex(t=>t.me),v=S.tb.filter((t,k)=>all||k<5||Math.abs(k-i)<2),tr=(t,c,cl="")=>el("tr",{className:cl},...c.map(x=>el(t,{textContent:x})));
+    tb.append(el("table",{},el("thead",{},tr("th",["","Equipo","PJ","DG","Pts"])),el("tbody",{},...v.map(t=>tr("td",[t.p,t.n,t.j,t.dg,t.pt],t.me?"me":"")))));}
+  else tb.append(el("p",{className:"soft",textContent:"Sin clasificación."}));
+  $("more").hidden=!S.tb.length;$("more").textContent=all?"Ver menos":"Ver toda la tabla";
+  $("status").textContent=(err?err+" ":"")+(S.at?"Datos de ESPN del "+new Date(S.at).toLocaleString("es-ES",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+".":"");
+  if(m)tick();
+}
+$("more").onclick=()=>{all=!all;render();};$("reload").onclick=load;
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-S.at>10*6e4&&!document.activeElement?.matches("input"))load();});
+render();load();setInterval(tick,1000);
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
