@@ -36,6 +36,7 @@ h2{font-size:18px;margin:28px 0 4px}
 .x2{margin:0;padding:0;width:44px;font-weight:700}.x2[aria-pressed=true]{background:var(--grana);border-color:var(--grana);color:#fff}.x2:disabled{opacity:.35}
 #mine{margin-top:12px;color:#fff;font-weight:650}
 details{margin-top:14px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--link)}
+.tx{display:block;width:100%;height:46px;font:inherit;font-size:16px;margin:4px 0 8px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 textarea{width:100%;height:96px;font:16px/1.3 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);margin-top:10px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:6px}
@@ -52,12 +53,19 @@ button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px
 <main>
   <h2>Tú contra el robot</h2><div class="vs"><div><b id="yo">0</b><span>tú</span></div><div><b id="bot">0</b><span>robot</span></div></div>
   <div class="lv"><i id="lvb"></i></div><p id="lvt"></p><p class="soft" id="pts"></p>
+  <h2>Liga de amigos</h2><div id="lg"></div>
+  <label class="soft" for="nom" style="display:block;margin-top:12px">Tu nombre en la liga</label><input id="nom" class="tx" maxlength="20" autocomplete="off">
+  <div class="btns"><button id="send">Enviar mis pronósticos</button><button id="recv">Añadir los de un amigo</button></div>
+  <div id="recvBox" hidden><textarea id="recvTxt" aria-label="Mensaje de tu amigo" placeholder="Pega aquí el mensaje entero que te ha mandado"></textarea><button id="recvOk">Añadir</button></div>
+  <p class="soft" id="lgSt" role="status" style="margin-top:10px"></p>
+  <details><summary>Cómo funciona la liga</summary><p class="soft">Cada uno pone sus pronósticos y toca «Enviar mis pronósticos» para mandarlos al grupo. Los demás copian ese mensaje y lo añaden aquí. Hay que hacerlo antes de cada partido: lo que añades cuando ya ha empezado no cuenta, para que nadie haga trampas. Los resultados y los puntos se calculan solos.</p></details>
   <h2>Próximos partidos</h2><p class="soft">El ×2 dobla los puntos de un partido. Tienes uno por mes.</p><div id="next"></div>
   <button id="share">Compartir mi pronóstico</button>
   <details><summary>Cómo se puntúa</summary><p class="soft">Resultado exacto: 5 puntos. Ganador y diferencia de goles: 3. Solo el ganador, o un empate que no clavas: 2. Si fallas, 0. El robot calcula su resultado con los goles que lleva cada equipo en la Liga y juega los mismos partidos que tú. Todo se cierra al empezar el partido.</p></details>
   <details id="hist"><summary>Todos mis pronósticos</summary><div id="hl"></div></details>
   <h2>Resultados</h2><div id="res"></div>
   <h2>Liga</h2><div id="tab"></div><button id="more" hidden></button>
+  <details><summary>Mis avisos</summary><p class="soft">Apunta exámenes u otras fechas y te aviso si un partido cae ese día o la víspera. Solo se ven en este móvil.</p><div id="exL"></div><label class="soft" for="exD">Fecha</label><input id="exD" class="tx" type="date"><label class="soft" for="exN">Qué tienes</label><input id="exN" class="tx" maxlength="40" autocomplete="off" placeholder="Examen, viaje…"><button id="exA">Añadir aviso</button></details>
   <details><summary>Copia de seguridad</summary><p class="soft">Tus pronósticos solo se guardan en este móvil.</p><div class="btns"><button id="bCopy">Copiar</button><button id="bImp">Cargar el texto del cuadro</button></div><textarea id="impTxt" aria-label="Texto de la copia" placeholder="Pega aquí una copia para recuperarla"></textarea><p class="soft" id="st2" role="status"></p></details>
   <p class="soft" id="status" role="status" style="margin-top:22px"></p><button id="reload">Actualizar</button>
 </main>
@@ -66,11 +74,12 @@ button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px
 const KEY="barca-v1",ID="83",API="https://site.api.espn.com/apis/";
 const $=id=>document.getElementById(id);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e;};
-const EX={"2027-01-11":"Màquines","2027-01-12":"Estructures","2027-01-14":"DiAM","2027-01-18":"Instrumentació","2027-01-20":"DEE","2027-01-22":"Instal·lacions"};
+
 const LG=[[/champions/i,"Champions"],[/copa del rey/i,"Copa del Rey"],[/super ?cup|supercopa/i,"Supercopa"],[/laliga/i,"Liga"],[/friendly/i,"Amistoso"]];
 const lg=n=>LG.find(x=>x[0].test(n||""))?.[1]??(n||"Partido");
-let S={fx:[],rs:[],tb:[],at:0,pr:{}}; // pr: {id:{g,c,x2,b:[robot],r?:[gf,gc],n,d,h}} goles del Barça primero
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.fx)&&Array.isArray(o.rs)&&Array.isArray(o.tb)&&o.pr)S=o;}catch(e){}
+let S={fx:[],rs:[],tb:[],at:0,pr:{},ex:{},am:{},me:{id:"",n:""}}; // ex: avisos propios {fecha:texto} · am: amigos {id:{n,p:{partido:pronóstico}}}
+// // pr: {id:{g,c,x2,b:[robot],r?:[gf,gc],n,d,h}} goles del Barça primero
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.fx)&&Array.isArray(o.rs)&&Array.isArray(o.tb)&&o.pr)S={...S,...o};}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
 let all=false,err="";
 function map(e){
@@ -89,6 +98,7 @@ async function load(){
     if(ok(r))S.rs=L(r).filter(m=>m.done&&Number.isFinite(m.g)&&Number.isFinite(m.c)).sort((a,b)=>b.d.localeCompare(a.d));
     if(ok(t))S.tb=t.value.children[0].standings.entries.map(e=>{const s=n=>e.stats.find(x=>x.name===n)?.displayValue??"";return{n:e.team.displayName,me:String(e.team.id)===ID,p:Number(s("rank")),j:s("gamesPlayed"),dg:s("pointDifferential"),pt:s("points"),gf:Number(s("pointsFor")),ga:Number(s("pointsAgainst"))};}).sort((a,b)=>a.p-b.p);
     for(const m of [...S.rs,...S.fx]){const p=S.pr[m.id];if(!p)continue;Object.assign(p,{n:cruce(m),d:m.d,h:m.h});if(m.done)p.r=[m.g,m.c];p.b??=robot(m);}
+    for(const m of S.rs)for(const a of Object.values(S.am))if(a.p[m.id])a.p[m.id].r=[m.g,m.c];
     if([f,r,t].every(ok))S.at=Date.now();else err="No se han podido actualizar todos los datos.";
   }catch(e){err="Los datos han llegado en un formato que no reconozco.";}
   save();render();
@@ -105,6 +115,35 @@ function robot(m){
 const mes=d=>key(new Date(d)).slice(0,7),cerrado=d=>Date.parse(d)<=Date.now();
 const x2de=m=>Object.entries(S.pr).find(([id,p])=>p.x2&&id!==m.id&&p.d&&mes(p.d)===mes(m.d));
 const marca=(h,g,c)=>h?`${g}–${c}`:`${c}–${g}`;
+/* ---- liga: cada uno manda un código con sus pronósticos de partidos que aún no han empezado ---- */
+const TAG="BARCA1:",ent=x=>Number.isInteger(x)&&x>=0&&x<100;
+const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
+const code=()=>TAG+b64(JSON.stringify({i:S.me.id,n:S.me.n,p:S.fx.filter(m=>S.pr[m.id]&&!cerrado(m.d)).map(m=>{const p=S.pr[m.id];return[m.id,p.g,p.c,p.x2?1:0];})}));
+function recibir(t){
+  const c=/BARCA1:([\w-]+)/.exec(t);if(!c)throw new Error("No encuentro ningún código en ese texto. Copia el mensaje entero.");
+  let o;try{o=JSON.parse(unb64(c[1]));}catch(e){throw new Error("El código está incompleto. Copia el mensaje entero.");}
+  if(!o||!/^[a-z0-9]{6,20}$/.test(o.i)||typeof o.n!=="string"||!o.n.trim()||!Array.isArray(o.p))throw new Error("Ese código no es válido.");
+  if(o.i===S.me.id)throw new Error("Ese es tu propio código. Tienes que pegar el de un amigo.");
+  if(!S.am[o.i]&&Object.keys(S.am).length>=30)throw new Error("La liga está llena: máximo 30 amigos.");
+  const n=o.n.trim().slice(0,20),A=S.am[o.i]||{n,p:{}};A.n=n;let ok=0,tarde=0;
+  for(const[id,m]of S.fx.map(m=>[m.id,m]))if(!cerrado(m.d)&&A.p[id]&&!o.p.some(q=>q?.[0]===id))delete A.p[id]; // lo que ha borrado
+  for(const q of o.p){if(!Array.isArray(q)||!ent(q[1])||!ent(q[2]))continue;const m=S.fx.find(x=>x.id===q[0]);if(!m||cerrado(m.d)){tarde++;continue;}A.p[m.id]={g:q[1],c:q[2],x2:false,d:m.d,h:m.h};ok++;
+    if(q[3]===1&&!Object.entries(A.p).some(([k,p])=>k!==m.id&&p.x2&&mes(p.d)===mes(m.d)))A.p[m.id].x2=true;}
+  S.am[o.i]=A;save();return`${n}: ${ok} ${ok===1?"pronóstico añadido":"pronósticos añadidos"}.`+(tarde?` ${tarde} no ${tarde===1?"cuenta":"cuentan"}, porque el partido ya ha empezado.`:"");
+}
+function liga(){
+  const G=$("lg");G.textContent="";const sum=(L,f)=>{const v=L.filter(p=>p.r).map(f);return[v.length,v.reduce((a,x)=>a+x,0)];},my=Object.values(S.pr);
+  const rows=[{n:S.me.n||"Tú",me:true,v:sum(my,puntos)},{n:"Robot",v:sum(my.filter(p=>p.b),p=>base(p.r,...p.b))},...Object.entries(S.am).map(([id,a])=>({n:a.n,id,v:sum(Object.values(a.p),puntos)}))].sort((a,b)=>b.v[1]-a.v[1]||a.v[0]-b.v[0]);
+  const tr=(t,c,cl="")=>el("tr",{className:cl},...c.map(x=>el(t,{},x)));
+  G.append(el("table",{},el("thead",{},tr("th",["","Jugador","Partidos","Puntos"])),el("tbody",{},...rows.map((r,i)=>tr("td",[String(i+1),r.n,String(r.v[0]),String(r.v[1])],r.me?"me":"")))));
+  const m=prox()[0],F=Object.entries(S.am);
+  if(m&&F.length){const y=S.pr[m.id];G.append(el("p",{className:"soft",style:"margin-top:10px",textContent:`${cruce(m)}: `+[y?`tú ${marca(m.h,y.g,y.c)}`:"tú sin poner",...F.map(([,a])=>`${a.n} ${a.p[m.id]?marca(m.h,a.p[m.id].g,a.p[m.id].c)+(a.p[m.id].x2?" (×2)":""):"sin enviar"}`)].join(", ")+"."}));}
+  for(const[id,a]of F){const b=el("button",{textContent:`Quitar a ${a.n}`,style:"margin-right:8px"});let t;b.onclick=()=>{if(b.dataset.ok){clearTimeout(t);delete S.am[id];save();liga();}else{b.dataset.ok=1;b.textContent=`¿Seguro? Pierdes los puntos de ${a.n}`;t=setTimeout(liga,3000);}};if(verQuitar)G.append(b);}
+  if(F.length){const b=el("button",{textContent:verQuitar?"Listo":"Quitar jugadores"});b.onclick=()=>{verQuitar=!verQuitar;liga();};G.append(b);}
+}
+let verQuitar=false;
+function avisos(){const L=$("exL");L.textContent="";for(const d of Object.keys(S.ex).sort()){const b=el("button",{textContent:"Quitar",style:"margin:0"});b.onclick=()=>{delete S.ex[d];save();render();};L.append(el("div",{className:"row"},el("div",{},el("div",{textContent:S.ex[d]}),el("p",{className:"soft",textContent:d.split("-").reverse().join("/")})),b));}}
 let draft={};
 function juego(){
   const L=Object.values(S.pr).filter(p=>p.r).sort((a,b)=>(b.d||"").localeCompare(a.d||"")),yo=L.reduce((a,p)=>a+puntos(p),0),bo=L.reduce((a,p)=>a+(p.b?base(p.r,...p.b):0),0);
@@ -113,6 +152,7 @@ function juego(){
   $("lvb").style.width=(nx?100*(yo-NV[i][0])/(nx[0]-NV[i][0]):100)+"%";$("lvt").textContent=`Nivel: ${NV[i][1]}.`+(nx?` Te faltan ${nx[0]-yo} puntos para ${nx[1]}.`:" Has llegado al máximo.");
   const ok=L.filter(p=>puntos(p)>0).length,ex=L.filter(p=>base(p.r,p.g,p.c)===5).length;let k=0;while(k<L.length&&puntos(L[k])>0)k++;
   $("pts").textContent=L.length?`${ok} de ${L.length} acertados, ${ex} ${ex===1?"exacto":"exactos"}`+(k>1?`, racha de ${k}.`:"."):"Pon tu primer pronóstico aquí abajo.";
+  liga();
   const h=$("hl");h.textContent="";
   for(const p of L)h.append(el("div",{className:"row"},el("div",{},el("div",{textContent:`${p.n||"Partido"} ${marca(p.h,...p.r)}`}),el("p",{className:"soft",textContent:`Tú ${marca(p.h,p.g,p.c)}${p.x2?" (×2)":""}`+(p.b?`, robot ${marca(p.h,...p.b)}`:"")})),el("div",{className:"sc "+(puntos(p)?"win":""),textContent:`+${puntos(p)}`})));
   if(!L.length)h.append(el("p",{className:"soft",textContent:"Aquí saldrán cuando se jueguen."}));
@@ -124,7 +164,7 @@ const dia=(m,o={weekday:"short",day:"numeric",month:"short"})=>new Date(m.d).toL
 const hora=m=>m.tv?new Date(m.d).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"}):"hora por confirmar";
 const cruce=m=>m.h?`Barça – ${m.o}`:`${m.o} – Barça`;
 const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
-function examen(m){const d=new Date(m.d),a=EX[key(d)],n=new Date(d);n.setDate(n.getDate()+1);const b=EX[key(n)];return a?`Ese día tienes examen de ${a}.`:b?`Al día siguiente tienes examen de ${b}.`:"";}
+function examen(m){const d=new Date(m.d),a=S.ex[key(d)],n=new Date(d);n.setDate(n.getDate()+1);const b=S.ex[key(n)];return a?`Ese día tienes: ${a}.`:b?`Al día siguiente tienes: ${b}.`:"";}
 const prox=()=>S.fx.filter(m=>Date.parse(m.d)>Date.now()-150*6e4);
 let shown="";
 function tick(){
@@ -157,7 +197,7 @@ function render(){
     nx.append(el("div",{className:"row"},info,el("div",{className:"pr"},a,"–",b,d2)));
   }
   if(!P.length)nx.append(el("p",{className:"soft",textContent:"No hay partidos en el calendario."}));
-  juego();
+  juego();avisos();
   const rs=$("res");rs.textContent="";
   for(const x of S.rs.slice(0,8)){const r=Math.sign(x.g-x.c),p=S.pr[x.id],k=p&&puntos(p);
     const sub=`${x.l} · ${dia(x)}`+(x.pen?` · ${x.w?"ganado":"perdido"} en los penaltis`:"")+(p?` · dijiste ${marca(x.h,p.g,p.c)}: ${k} puntos`:"");
@@ -173,10 +213,26 @@ function render(){
 }
 $("share").onclick=async()=>{const m=prox()[0],p=m&&S.pr[m.id];if(!p)return;const text=`Mi pronóstico: ${m.h?"Barça":m.o} ${marca(m.h,p.g,p.c)} ${m.h?m.o:"Barça"}. ¿Y el tuyo?`;
   try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$("share").textContent="Copiado";setTimeout(()=>{$("share").textContent="Compartir mi pronóstico";},2000);}}catch(e){}};
-$("bCopy").onclick=async()=>{const t=JSON.stringify({barca:S.pr});try{await navigator.clipboard.writeText(t);$("st2").textContent="Copiado. Pégalo en Notas para guardarlo.";}catch(e){$("impTxt").value=t;$("st2").textContent="Copia el texto del cuadro.";}};
-$("bImp").onclick=()=>{try{const o=JSON.parse($("impTxt").value).barca,n=x=>Number.isInteger(x)&&x>=0&&x<100,two=x=>Array.isArray(x)&&x.length===2&&x.every(n),r={};if(!o||typeof o!=="object")throw 0;
-  for(const[id,p]of Object.entries(o))if(/^\d+$/.test(id)&&n(p?.g)&&n(p.c)&&!isNaN(Date.parse(p.d)))r[id]={g:p.g,c:p.c,x2:p.x2===true,d:p.d,h:!!p.h,n:String(p.n||"Partido").slice(0,80),...(two(p.b)?{b:p.b}:{}),...(two(p.r)?{r:p.r}:{})};
-  if(!Object.keys(r).length)throw 0;S.pr=r;save();render();$("impTxt").value="";$("st2").textContent=`Cargados ${Object.keys(r).length} pronósticos.`;}catch(e){$("st2").textContent="Ese texto no es una copia válida. No se ha cambiado nada.";}};
+$("bCopy").onclick=async()=>{const t=JSON.stringify({barca:S.pr,examenes:S.ex,amigos:S.am,yo:S.me});try{await navigator.clipboard.writeText(t);$("st2").textContent="Copiado. Pégalo en Notas para guardarlo.";}catch(e){$("impTxt").value=t;$("st2").textContent="Copia el texto del cuadro.";}};
+function pron(o){const r={},two=x=>Array.isArray(x)&&x.length===2&&x.every(ent);
+  for(const[id,p]of Object.entries(o&&typeof o==="object"?o:{}))if(/^\d+$/.test(id)&&ent(p?.g)&&ent(p.c)&&!isNaN(Date.parse(p.d)))r[id]={g:p.g,c:p.c,x2:p.x2===true,d:p.d,h:!!p.h,n:String(p.n||"Partido").slice(0,80),...(two(p.b)?{b:p.b}:{}),...(two(p.r)?{r:p.r}:{})};return r;}
+// solo sustituye lo que trae el texto
+$("bImp").onclick=()=>{try{const o=JSON.parse($("impTxt").value),hecho=[];if(!o||typeof o!=="object")throw 0;
+  const p=pron(o.barca);if(Object.keys(p).length){S.pr=p;hecho.push(`${Object.keys(p).length} pronósticos`);}
+  const x={};for(const[d,t]of Object.entries(o.examenes||{}))if(/^\d{4}-\d\d-\d\d$/.test(d)&&typeof t==="string"&&t)x[d]=t.slice(0,40);if(Object.keys(x).length){S.ex=x;hecho.push(`${Object.keys(x).length} avisos`);}
+  const a={};for(const[id,v]of Object.entries(o.amigos||{}).slice(0,30))if(/^[a-z0-9]{6,20}$/.test(id)&&typeof v?.n==="string"&&v.n)a[id]={n:v.n.slice(0,20),p:pron(v.p)};if(Object.keys(a).length){S.am=a;hecho.push(`${Object.keys(a).length} amigos`);}
+  if(/^[a-z0-9]{6,20}$/.test(o.yo?.id||"")&&typeof o.yo.n==="string"){S.me={id:o.yo.id,n:o.yo.n.slice(0,20)};$("nom").value=S.me.n;}
+  if(!hecho.length)throw 0;save();render();$("impTxt").value="";$("st2").textContent=`Cargado: ${hecho.join(", ")}.`;}catch(e){$("st2").textContent="Ese texto no es una copia válida. No se ha cambiado nada.";}};
+$("nom").value=S.me.n;$("nom").oninput=()=>{S.me.n=$("nom").value.trim();save();liga();};
+$("send").onclick=async()=>{
+  if(!S.me.n){$("lgSt").textContent="Escribe antes tu nombre.";$("nom").focus();return;}
+  const n=S.fx.filter(m=>S.pr[m.id]&&!cerrado(m.d)).length;if(!n){$("lgSt").textContent="Pon antes algún pronóstico en «Próximos partidos».";return;}
+  if(!S.me.id){S.me.id=[...crypto.getRandomValues(new Uint8Array(10))].map(x=>"abcdefghijklmnopqrstuvwxyz012345"[x%32]).join("");save();}
+  const text=`Mis pronósticos del Barça (${S.me.n}). Copia este mensaje entero y añádelo en la app, en «Liga de amigos»:\n${code()}\n\nLa app: ${location.origin+location.pathname}`;
+  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$("lgSt").textContent="Copiado. Pégalo en vuestro grupo.";}}catch(e){if(e.name!=="AbortError"){$("recvBox").hidden=false;$("recvTxt").value=text;$("lgSt").textContent="Copia el texto del cuadro y mándalo.";}}};
+$("recv").onclick=()=>{$("recvBox").hidden=!$("recvBox").hidden;};
+$("recvOk").onclick=()=>{try{$("lgSt").textContent=recibir($("recvTxt").value);$("recvTxt").value="";$("recvBox").hidden=true;liga();}catch(e){$("lgSt").textContent=e.message;}};
+$("exA").onclick=()=>{const d=$("exD").value,n=$("exN").value.trim();if(!d||!n)return;S.ex[d]=n;$("exN").value="";save();render();};
 $("more").onclick=()=>{all=!all;render();};$("reload").onclick=load;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-S.at>10*6e4&&!document.activeElement?.matches("input"))load();});
 render();load();setInterval(tick,1000);
