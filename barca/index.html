@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barça">
 <meta name="theme-color" content="#0b2a63">
-<meta name="version" content="2026-12-23.002428">
+<meta name="version" content="2026-12-23.002820">
 <title>Barça</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -32,6 +32,11 @@ h2{font-size:18px;margin:28px 0 4px}
 .win{color:var(--win)}.lose{color:var(--lose)}
 .pr{display:flex;align-items:center;gap:6px;flex:none}
 .pr input{width:46px;height:44px;text-align:center;font:inherit;font-size:17px;font-weight:650;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.cr{display:grid;grid-template-columns:44px 1fr;gap:0 10px;margin:4px 0 0;padding:0}.cr>*{padding:8px 0;border-top:1px solid var(--line)}.cr .mi{color:var(--soft);font-variant-numeric:tabular-nums;text-align:right}.cr .ev b{font-weight:700}.cr .ev span{display:block;font-size:14px;color:var(--soft)}
+.cr .gol{font-weight:700}.cr .nos{box-shadow:inset 3px 0 0 var(--grana);padding-left:10px}.cr .riv{box-shadow:inset 3px 0 0 var(--line);padding-left:10px}
+.tj{display:inline-block;width:10px;height:14px;border-radius:2px;margin-right:7px;vertical-align:-2px}.tj.am{background:#f0c419}.tj.ro{background:#d3222a}
+.es td{text-align:center!important}.es td:nth-child(2){color:var(--soft);font-size:14px}.es td:first-child,.es td:last-child{width:26%;font-weight:650}
+.ficha{padding:0 0 14px}.row button.ver{margin:0;min-height:40px;font-size:14px;padding:0 10px}.dcha{display:flex;align-items:center;gap:10px;flex:none}
 .vs{display:flex;gap:28px;margin-top:4px}.vs b{display:block;font-size:38px;line-height:1.05;font-variant-numeric:tabular-nums}.vs span{font-size:14px;color:var(--soft)}
 .lv{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:12px 0 6px}.lv i{display:block;height:100%;background:var(--grana)}
 .x2{margin:0;padding:0;width:44px;font-weight:700}.x2[aria-pressed=true]{background:var(--grana);border-color:var(--grana);color:#fff}.x2:disabled{opacity:.35}
@@ -52,6 +57,7 @@ button{font:inherit;min-height:44px;padding:0 14px;border-radius:10px;border:1px
 <body>
 <header><div class="in"><p id="comp">Cargando el calendario…</p><h1 id="title">Barça</h1><p id="when"></p><p id="cd"></p><p id="mine"></p><p id="warn"></p></div></header>
 <main>
+  <section id="dir" hidden><h2>Lo que está pasando</h2><div id="dirB"></div></section>
   <h2>Próximos partidos</h2><p class="soft">Pon tu resultado. El ×2 dobla los puntos de un partido: tienes uno por mes.</p><div id="next"></div>
   <div class="btns"><button id="mas"></button><button id="share">Compartir mi pronóstico</button></div>
   <h2>Tú contra el robot</h2><div class="vs"><div><b id="yo">0</b><span>tú</span></div><div><b id="bot">0</b><span>robot</span></div></div>
@@ -172,6 +178,31 @@ const cruce=m=>m.h?`Barça – ${m.o}`:`${m.o} – Barça`;
 const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 function examen(m){const d=new Date(m.d),a=S.ex[key(d)],n=new Date(d);n.setDate(n.getDate()+1);const b=S.ex[key(n)];return a?`Ese día tienes: ${a}.`:b?`Al día siguiente tienes: ${b}.`:"";}
 const prox=()=>S.fx.filter(m=>Date.parse(m.d)>Date.now()-150*6e4||(live?.id===m.id&&live.s==="in"));
+// cronología y estadísticas de un partido
+const EST=[["possessionPct","Posesión"," %"],["totalShots","Tiros",""],["shotsOnTarget","Tiros a puerta",""],["wonCorners","Córners",""],["foulsCommitted","Faltas",""],["saves","Paradas",""]];
+function suceso(e,m){
+  const t=e.type?.type||"",p=(e.participants||[]).map(x=>x.athlete?.displayName).filter(Boolean),nos=String(e.team?.id)===ID,q=nos?"nos":"riv",B=(x,...k)=>el("div",{className:"ev "+x},...k);
+  if(/^(halftime)$/.test(t))return B("",el("b",{textContent:"Descanso"}));if(t==="end-regular-time")return B("",el("b",{textContent:"Final"}));if(t==="kickoff")return B("",el("b",{textContent:"Empieza el partido"}));if(/^start-extra-time|^start-1st-half-extra/.test(t))return B("",el("b",{textContent:"Prórroga"}));
+  if(e.scoringPlay||/^(own-)?goal|penalty---scored/.test(t)){const s=/(\d+), [^.]*? (\d+)\./.exec(e.text||""),own=/own/.test(t),como=/header/.test(t)?"de cabeza":/free-kick/.test(t)?"de falta":/volley/.test(t)?"de volea":/penalty/.test(t)?"de penalti":"";
+    return B(q+" gol",`${own?"Gol en propia de":"Gol de"} ${p[0]||"—"}${s?` (${s[1]}–${s[2]})`:""}`,el("span",{style:"font-weight:400",textContent:[como,!own&&p[1]?"asistencia de "+p[1]:""].filter(Boolean).join(", ")}));}
+  if(/penalty---(missed|saved)/.test(t))return B(q,`Penalti fallado por ${p[0]||"—"}`);
+  if(/card/.test(t)){const r=/red/.test(t);return B(q,el("i",{className:"tj "+(r?"ro":"am")}),`${r?"Roja":"Amarilla"} a ${p[0]||"—"}`);}
+  if(t==="substitution"){const s=/\. (.+?) replaces (.+?)(?: because.*)?\.\s*$/.exec(e.text||"");return B(q,`Entra ${s?.[1]||p[0]||"—"}`,el("span",{textContent:`Sale ${s?.[2]||p[1]||"—"}`}));}
+  if(/VAR/.test(e.text||"")&&t==="start-delay")return B(q,"Revisión del VAR");return null;
+}
+function ficha(j,m,alReves){
+  const F=el("div",{className:"ficha"}),C=el("div",{className:"cr"}),L=(j.keyEvents||[]).map(e=>[e,suceso(e,m)]).filter(x=>x[1]);if(alReves)L.reverse();
+  for(const[e,n]of L)C.append(el("div",{className:"mi",textContent:e.clock?.displayValue||""}),n);
+  F.append(L.length?C:el("p",{className:"soft",textContent:"ESPN todavía no da la cronología de este partido."}));
+  const T=j.boxscore?.teams||[],a=T.find(t=>String(t.team?.id)===ID),b=T.find(t=>t!==a),v=(t,n)=>t?.statistics?.find(x=>x.name===n)?.displayValue,R=EST.filter(x=>v(a,x[0])!=null&&v(b,x[0])!=null),l=m.h?a:b,r=m.h?b:a;
+  if(R.length)F.append(el("table",{className:"es"},el("thead",{},el("tr",{},...[m.h?"Barça":m.o,"",m.h?m.o:"Barça"].map(x=>el("th",{textContent:x,style:"text-align:center"})))),el("tbody",{},...R.map(x=>el("tr",{},el("td",{textContent:v(l,x[0]).replace(".",",")+x[2]}),el("td",{textContent:x[1]}),el("td",{textContent:v(r,x[0]).replace(".",",")+x[2]}))))));
+  return F;
+}
+let abierto="",visto={};
+async function abre(m,caja,b){
+  if(abierto===m.id){abierto="";render();return;}abierto=m.id;b.textContent="Cargando…";
+  try{visto[m.id]??=await get(API+"site/v2/sports/soccer/all/summary?event="+m.id);render();}catch(e){abierto="";b.textContent="Sin conexión";}
+}
 function cierra(m,g,k,pen,w){ // partido acabado: pasa a resultados y reparte puntos
   S.fx=S.fx.filter(x=>x.id!==m.id);if(!S.rs.some(x=>x.id===m.id))S.rs.unshift({...m,g,c:k,done:true,pen,w});
   for(const p of[S.pr[m.id],...Object.values(S.am).map(x=>x.p[m.id])])if(p)p.r=[g,k];save();render();}
@@ -186,15 +217,16 @@ async function repuesto(){
 // marcador en directo, cada minuto mientras se juega
 async function vivo(){
   const m=prox()[0];if(!m||document.hidden||Date.parse(m.d)>Date.now())return;
-  try{const c=(await get(API+"site/v2/sports/soccer/all/summary?event="+m.id)).header.competitions[0],a=c.competitors.find(x=>String(x.id)===ID),b=c.competitors.find(x=>x!==a),g=Number(a.score),k=Number(b.score);
-    if(!Number.isFinite(g)||!Number.isFinite(k))return;const t=c.status.type;live={id:m.id,g,c:k,s:t.state,t:c.status.displayClock||t.shortDetail||""};
+  try{const j=await get(API+"site/v2/sports/soccer/all/summary?event="+m.id),c=j.header.competitions[0],a=c.competitors.find(x=>String(x.id)===ID),b=c.competitors.find(x=>x!==a),g=Number(a.score),k=Number(b.score);
+    if(!Number.isFinite(g)||!Number.isFinite(k))return;const t=c.status.type;live={id:m.id,g,c:k,s:t.state,t:/HALFTIME/.test(t.name||"")?"descanso":c.status.displayClock||t.shortDetail||""};
+    if(t.state==="in"){const D=$("dirB");D.textContent="";D.append(ficha(j,m,true));}
     if(t.completed)cierra(m,g,k,/PEN/.test(t.name||""),a.winner===true);else tick();}catch(e){await repuesto();}
 }
 let shown="";
 function tick(){
-  const m=prox()[0];if((m?.id??"")!==shown){render();return;}
+  const m=prox()[0];$("dir").hidden=!(m&&live?.id===m.id&&live.s==="in"&&$("dirB").firstChild);if((m?.id??"")!==shown){render();return;}
   if(!m)return;const t=Date.parse(m.d)-Date.now();
-  if(t<=0){const L=live?.id===m.id&&live.s==="in"?live:null,p=S.pr[m.id];$("cd").textContent=L?marca(m.h,L.g,L.c):"En juego";
+  if(t<=0){const L=live?.id===m.id&&live.s==="in"?live:null,p=S.pr[m.id];$("cd").textContent=L?marca(m.h,L.g,L.c):"En juego";if(!p)$("mine").textContent="";
     if(L)$("when").textContent=`En directo${L.t?", "+L.t:""}`+(p?`. Así sumarías ${base([L.g,L.c],p.g,p.c)*(p.x2?2:1)} puntos.`:"");return;}
   const D=Math.floor(t/864e5),H=Math.floor(t/36e5)%24,M=Math.floor(t/6e4)%60,s=Math.floor(t/1e3)%60;
   if(!m.tv){const a=new Date();a.setHours(0,0,0,0);const b=new Date(m.d);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);$("cd").textContent=n===0?"Hoy":n===1?"Mañana":`${n} días`;return;}
@@ -227,7 +259,8 @@ function render(){
   const rs=$("res");rs.textContent="";
   for(const x of S.rs.slice(0,8)){const r=Math.sign(x.g-x.c),p=S.pr[x.id],k=p&&puntos(p);
     const sub=`${x.l} · ${dia(x)}`+(x.pen?` · ${x.w?"ganado":"perdido"} en los penaltis`:"")+(p?` · dijiste ${marca(x.h,p.g,p.c)}: ${k} puntos`:"");
-    rs.append(el("div",{className:"row"},el("div",{},el("div",{textContent:cruce(x)}),el("p",{className:"soft",textContent:sub})),el("div",{className:"sc "+(r>0?"win":r<0?"lose":""),textContent:x.h?`${x.g}–${x.c}`:`${x.c}–${x.g}`})));}
+    rs.append(el("div",{className:"row"},el("div",{},el("div",{textContent:cruce(x)}),el("p",{className:"soft",textContent:sub})),el("div",{className:"dcha"},el("div",{className:"sc "+(r>0?"win":r<0?"lose":""),textContent:marca(x.h,x.g,x.c)}),(()=>{const b=el("button",{className:"ver",textContent:abierto===x.id?"Cerrar":"Ver"});b.setAttribute("aria-label",`Cronología de ${cruce(x)}`);b.onclick=()=>abre(x,null,b);return b;})())));
+    if(abierto===x.id&&visto[x.id])rs.append(ficha(visto[x.id],x));}
   if(!S.rs.length)rs.append(el("p",{className:"soft",textContent:"Todavía no hay resultados."}));
   const tb=$("tab");tb.textContent="";
   if(S.tb.length){const i=S.tb.findIndex(t=>t.me),v=S.tb.filter((t,k)=>all||k<5||Math.abs(k-i)<2),tr=(t,c,cl="")=>el("tr",{className:cl},...c.map(x=>el(t,{textContent:x})));
