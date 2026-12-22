@@ -97,6 +97,7 @@ button.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-we
     <p class="soft" style="margin-top:12px">Clasificación propia hecha con Stockfish. Se parece a la de Chess.com, pero no siempre coincidirá.</p></div>
 </section>
 <div id="out" hidden>
+  <h2>Tus estadísticas</h2><div class="tabs" id="fil" role="group" aria-label="Ritmo de juego"></div>
   <p class="sum" id="sum"></p><p class="soft" id="sub"></p>
   <h2>Tus partidas</h2><p class="soft">Elige una y verás cada jugada: brillantes, buenas, errores y cuál era la mejor.</p><div id="gl"></div><button id="glMore" style="margin-top:8px">Ver más partidas</button>
   <h2>Qué trabajar</h2><div id="plan"></div>
@@ -117,7 +118,7 @@ const KEY="ajedrez-v1",$=id=>document.getElementById(id);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e;};
 // partida: {c:"w"|"b", r:1|0|-1, o:apertura, e:motivo, n:jugadas, u:enlace, d:fecha}   error: {m:"san san…", i:índice, b:mejor uci, c, u}
 // an: partidas ya analizadas · tr: repaso {b:caja,t:cuándo toca} · day: hechas hoy · st: racha de días
-const NEW=()=>({v:3,rv:{},sx:{d:{},ok:0,n:0,k:0,lv:0},sp:[],lg:[],cg:null,site:"c",user:"",g:[],q:[],at:0,an:{},tr:{},day:{d:"",n:0},st:{l:"",n:0}});
+const NEW=()=>({v:4,fil:"all",rv:{},sx:{d:{},ok:0,n:0,k:0,lv:0},sp:[],lg:[],cg:null,site:"c",user:"",g:[],q:[],at:0,an:{},tr:{},day:{d:"",n:0},st:{l:"",n:0}});
 let S=NEW();
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Array.isArray(o.g)&&Array.isArray(o.q))S={...S,...o,v:o.v};}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
@@ -156,7 +157,9 @@ function best(b,u){const f=sq(u.slice(0,2)),k=b[f].toUpperCase()==="K";return(k?
 async function get(u,h){const r=await fetch(u,h?{headers:h}:{});if(r.status===404)throw new Error("nouser");if(!r.ok)throw new Error("http "+r.status);return r;}
 const fam=s=>s.replace(/^(.*?\b(?:Defense|Game|Opening|Gambit|Attack|System)\b).*$/,"$1").trim();
 const ENDL={mate:"Jaque mate",resign:"Abandono",outoftime:"Se acabó el tiempo",timeout:"Dejaste la partida",checkmated:"Jaque mate",resigned:"Abandono",abandoned:"Dejaste la partida"};
-const keep=g=>{let n=0;g.forEach((x,i)=>{if(i<60||(x.r<=0&&x.n>=5&&++n<=40))return;delete x.m;});return g;}; // jugadas de las 60 últimas y de 40 más sin ganar
+const RIT={ultraBullet:"bullet",bullet:"bullet",blitz:"blitz",rapid:"rapid",classical:"rapid",daily:"rapid"},grupo=x=>RIT[x.tc]||"rapid";
+// jugadas guardadas: por ritmo, las 40 últimas y 25 más sin ganar
+const keep=g=>{const c={};for(const x of g){const k=c[grupo(x)]??={i:0,n:0};if(k.i++<40||(x.r<=0&&x.n>=5&&k.n++<25))continue;delete x.m;}return g;};
 async function lichess(u,prog){
   const t=await(await get(`https://lichess.org/api/games/user/${encodeURIComponent(u)}?max=200&opening=true&evals=true&perfType=bullet,blitz,rapid,classical`,{Accept:"application/x-ndjson"})).text();
   const g=[],q=[],an={};
@@ -167,33 +170,47 @@ async function lichess(u,prog){
     if(x.analysis)an[url]=1;
     (x.analysis||[]).forEach((a,i)=>{if(i%2===(c==="w"?0:1)&&a.best&&/Blunder|Mistake/.test(a.judgment?.name||"")){const z=x.analysis[i-1],s=c==="w"?1:-1;if(z&&(z.mate*s<0||z.eval*s<-500))return;q.push({m:x.moves,i,b:a.best,c,u:url+"#"+i});}});
   }
-  return{g:keep(g),q,an};
+  return{g,q,an};
 }
-async function chesscom(u,prog){
-  const A=(await(await get(`https://api.chess.com/pub/player/${encodeURIComponent(u.toLowerCase())}/games/archives`)).json()).archives.reverse(),g=[];
+async function chesscom(u,prog,old=[]){
+  const A=(await(await get(`https://api.chess.com/pub/player/${encodeURIComponent(u.toLowerCase())}/games/archives`)).json()).archives.reverse(),g=[],cu={bullet:0,blitz:0,rapid:0},desde=old.length?new Date(old[0].d-864e5).toISOString().slice(0,7).replace("-","/"):"";
   for(const a of A.slice(0,6)){
+    if(desde&&a.slice(-7)<desde)break; // ya tenemos los meses anteriores
     prog(g.length);const M=(await(await get(a)).json()).games.reverse();
-    for(const x of M){if(x.rules!=="chess"||!x.pgn||/\[SetUp /.test(x.pgn))continue;const c=x.white.username.toLowerCase()===u.toLowerCase()?"w":"b",me=x[c==="w"?"white":"black"].result,ot=x[c==="w"?"black":"white"].result;
+    for(const x of M){if(x.rules!=="chess"||!x.pgn||/\[SetUp /.test(x.pgn)||++cu[RIT[x.time_class]||"rapid"]>150)continue;const c=x.white.username.toLowerCase()===u.toLowerCase()?"w":"b",me=x[c==="w"?"white":"black"].result,ot=x[c==="w"?"black":"white"].result;
       const o=/\/openings\/([^"\s?]+)/.exec(x.eco||x.pgn)?.[1],body=x.pgn.split("\n\n").pop(),ns=[...body.matchAll(/(?:^|\s)(\d+)\.(?!\.)/g)];
       g.push({c,r:me==="win"?1:ot==="win"?-1:0,o:o?fam(decodeURIComponent(o).replace(/-/g," ")):"Sin nombre",e:me==="timeout"?"Se acabó el tiempo":ENDL[me]||"Otros",n:ns.length?Number(ns.at(-1)[1]):0,u:x.url,d:x.end_time*1000,k:x[c==="w"?"white":"black"].rating,tc:x.time_class,l:x.eco||"",op:x[c==="w"?"black":"white"].username,
         m:body.replace(/\{[^}]*\}/g," ").replace(/\d+\.+/g," ").replace(/(1-0|0-1|1\/2-1\/2|\*)\s*$/,"").trim().replace(/\s+/g," ")});}
-    if(g.length>=200)break;
+    if(Object.values(cu).every(n=>n>=100))break;
   }
-  return{g:keep(g.slice(0,200)),q:[],an:{}};
+  return{g,q:[],an:{}};
 }
-let busy=false;
-async function load(site,user){
-  if(busy)return;busy=true;$("status").textContent="Descargando tus partidas… puede tardar unos segundos.";
+let busy=false,loading=false,dirty=false;
+const hm=t=>new Date(t).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+async function load(site,user,soft){ // soft: búsqueda automática, sin molestar
+  if(loading||(busy&&!soft))return;loading=true;$("status").textContent=soft?"Buscando partidas nuevas…":"Descargando tus partidas… puede tardar unos segundos.";
   try{
-    const r=await(site==="l"?lichess:chesscom)(user,n=>{if(n)$("status").textContent=`Descargando… ${n} partidas.`;});
+    const mio=S.v===4&&S.site===site&&S.user.toLowerCase()===user.toLowerCase(),old=mio?S.g:[],r=await(site==="l"?lichess:chesscom)(user,n=>{if(n&&!soft)$("status").textContent=`Descargando… ${n} partidas.`;},old);
+    const ya=new Set(old.map(x=>x.u)),nuevas=r.g.filter(x=>!ya.has(x.u)).length;
+    if(mio){const cu={};r.g=[...r.g.filter(x=>!ya.has(x.u)),...old].sort((a,b)=>b.d-a.d).filter(x=>{const k=grupo(x);return(cu[k]=(cu[k]||0)+1)<=150;});}
+    keep(r.g);
     if(!r.g.length)$("status").textContent="Ese usuario existe, pero no tiene partidas normales recientes.";
     else{
       const same=S.site===site&&S.user.toLowerCase()===user.toLowerCase(),o=same?S:NEW(),have=new Set(r.q.map(q=>q.u));
-      S={...o,sx:S.sx,sp:S.sp,lg:S.lg,cg:S.cg,v:3,site,user,at:Date.now(),g:r.g,an:{...o.an,...r.an},q:[...r.q,...S.q.filter(q=>q.u.startsWith("local-")&&!same),...o.q.filter(q=>q.e&&!have.has(q.u))]};
-      save();$("status").textContent="";render();}
+      S={...o,sx:S.sx,sp:S.sp,lg:S.lg,cg:S.cg,fil:S.fil,v:4,site,user,at:Date.now(),g:r.g,an:{...o.an,...r.an},q:[...r.q,...S.q.filter(q=>q.u.startsWith("local-")&&!same),...o.q.filter(q=>q.e&&!have.has(q.u))]};
+      save();$("status").textContent=(mio?nuevas?`${nuevas} ${nuevas===1?"partida nueva":"partidas nuevas"}. `:"No hay partidas nuevas. ":"")+`Actualizado a las ${hm(S.at)}.`;
+      if(!$("rev").hidden||running)dirty=true;else if(nuevas||!soft)render(soft);}
   }catch(e){$("status").textContent=e.message==="nouser"?"No encuentro ese usuario. Revisa el nombre y la web.":/^http 429/.test(e.message)?"La web pide esperar un minuto antes de volver a probar.":"No se han podido descargar las partidas. Revisa la conexión y vuelve a probar.";}
-  busy=false;
+  loading=false;
 }
+const refresca=min=>{if(S.user&&S.v===4&&!running&&Date.now()-S.at>min*6e4)load(S.site,S.user,true);};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresca(2);});
+/* ---- filtro por ritmo ---- */
+let vK=null,vF="",vL=[];
+function V(){if(vK!==S.g||vF!==S.fil){vK=S.g;vF=S.fil;vL=S.fil==="all"?S.g.slice(0,200):S.g.filter(x=>grupo(x)===S.fil);}return vL;}
+function Q(){if(S.fil==="all")return S.q;const m=new Map(S.g.map(x=>[x.u,grupo(x)]));return S.q.filter(q=>(q.tc?RIT[q.tc]||"rapid":m.get(q.u.split("#")[0]))===S.fil);}
+function filtro(){const F=$("fil"),n={};F.textContent="";for(const x of S.g)n[grupo(x)]=(n[grupo(x)]||0)+1;if(S.fil!=="all"&&!n[S.fil])S.fil="all";
+  for(const[k,t]of[["all","Todas"],["bullet","Bullet"],["blitz","Blitz"],["rapid","Rápidas"]]){if(k!=="all"&&!n[k])continue;const b=el("button",{textContent:t+(k==="all"?"":` (${n[k]})`)});b.setAttribute("aria-pressed",S.fil===k);b.onclick=()=>{S.fil=k;shownG=8;save();render();};F.append(b);}}
 /* ---- motor: Stockfish 10 (GPL), versión fija y comprobada con su huella ---- */
 const CDN="https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/",ENG=[["stockfish.wasm.js","064175042d8b72eb9fba8311b730f6f5cebcfec736494698d675dc433f3bd275"],["stockfish.wasm","45816b436eb8c180acb2c5b9fda0148101f411edbfa6bf919918e0a362eafca8"]];
 let W=null,stop=false,running=false;
@@ -217,7 +234,7 @@ function ask(cmd,re,ms){return new Promise((ok,no)=>{let sc=null,s2=null;const t
   W.onmessage=e=>{const s=String(e.data),m=/ score (cp|mate) (-?\d+)/.exec(s);if(m){const v=m[1]==="cp"?Number(m[2]):Number(m[2])>0?1e4:-1e4;if(/ multipv 2 /.test(s))s2=v;else sc=v;}if(re.test(s)){clearTimeout(t);ok([s,sc,s2]);}};W.postMessage(cmd);});}
 async function evalAt(u,k,ms,two){if(two)W.postMessage("setoption name MultiPV value 2");W.postMessage("position startpos"+(k?" moves "+u.slice(0,k).join(" "):""));const[s,sc,s2]=await ask("go movetime "+ms,/^bestmove|^info depth 0 /,ms+9000);if(two)W.postMessage("setoption name MultiPV value 1");const z=v=>v==null||Math.abs(v)>=1e4?v:Math.round(v*.72);return{s:z(sc??0),s2:z(s2),b:s.startsWith("bestmove")?s.split(" ")[1]:"(none)"};} // Stockfish 10 exagera la ventaja frente a la escala actual
 const wp=c=>2/(1+Math.exp(-.00368208*Math.max(-1000,Math.min(1000,c))))-1; // de ventaja a opciones de ganar
-const todo=()=>S.g.filter(x=>x.m&&x.r<=0&&x.n>=5&&!S.an[x.u]);
+const todo=()=>V().filter(x=>x.m&&x.r<=0&&x.n>=5&&!S.an[x.u]);
 // ¿cuánto gana quien capture en t? (cambios seguidos, sin capturas ilegales)
 const VAL={P:1,N:3,B:3,R:5,Q:9,K:100};
 function see(b,t,w){
@@ -245,7 +262,7 @@ async function study(x,prog){
     else if(K[i]==="b"&&D[i-1]>=.2&&u[i].slice(2,4)!==u[i-1].slice(2,4)&&n<6){n++;const r=await evalAt(u,i,300,true);if(r.s2!=null&&wp(r.s)-wp(r.s2)>=.2)K[i]="n";}}
   const acc=o=>{const a=D.filter((_,i)=>i%2===o).map(d=>Math.max(0,Math.min(100,103.1668*Math.exp(-.04354*50*d)-3.1669)));return a.length?Math.round(a.reduce((s,y)=>s+y,0)/a.length):null;};
   const mine=x.c==="w"?0:1,have=new Set(S.q.map(q=>q.u)),q=[];
-  if(!S.an[x.u])for(let i=4+mine;i<N;i+=2)if("mx".includes(K[i])&&sg(i)*E[i]>-500&&B[i]!=="(none)"&&!have.has(x.u+"#"+i))q.push({m:x.m,i,b:B[i],c:x.c,u:x.u+"#"+i,e:1});
+  if(!S.an[x.u])for(let i=4+mine;i<N;i+=2)if("mx".includes(K[i])&&sg(i)*E[i]>-500&&B[i]!=="(none)"&&!have.has(x.u+"#"+i))q.push({m:x.m,i,b:B[i],c:x.c,u:x.u+"#"+i,e:1,tc:x.tc});
   prog(1);return{q,rv:{e:E,b:B,k:K.join(""),a:[acc(0),acc(1)]}};
 }
 function store(x,r){S.an[x.u]=1;S.q.push(...r.q);delete S.rv[x.u];S.rv[x.u]=r.rv;const k=Object.keys(S.rv);while(k.length>25)delete S.rv[k.shift()];save();}
@@ -257,7 +274,7 @@ async function analyse(){
       if(!q)break;if(q.rv)store(x,q);else S.an[x.u]=1;n+=q.q.length;done++;save();}
     $("anSt").textContent=done?`${done} ${done===1?"partida analizada":"partidas analizadas"}: ${n} ${n===1?"error nuevo":"errores nuevos"} para entrenar. Puedes verlas jugada a jugada en «Tus partidas».`:"Análisis parado.";
   }catch(e){$("anSt").textContent="No se ha podido usar el motor. La primera vez hace falta internet.";}
-  try{await lock?.release();}catch(e){}running=false;busy=false;const s=$("anSt").textContent;trainer(!cur||cur.over);plan();games();$("anSt").textContent=s;
+  try{await lock?.release();}catch(e){}running=false;busy=false;const s=$("anSt").textContent;if(dirty){dirty=false;render(true);}else{trainer(!cur||cur.over);plan();games();}$("anSt").textContent=s;
 }
 /* ---- práctica de sacrificios ---- */
 function applyU(b,u){const c=[...b],f=sq(u.slice(0,2)),t=sq(u.slice(2,4)),p=c[f],P=p.toUpperCase(),w=isW(p);
@@ -408,7 +425,7 @@ let shownG=8,R=null;
 function fila(x){const v=S.rv[x.u],b=el("button",{textContent:v?`Ver, ${v.a[x.c==="w"?0:1]??"–"} %`:"Analizar"});b.setAttribute("aria-label",`${v?"Ver":"Analizar"} la partida contra ${x.op}`);b.onclick=()=>openGame(x);
   return el("div",{className:"gm"},el("div",{},el("div",{},el("span",{className:RES[x.r][1],textContent:x.e==="Sin acabar"?"Sin acabar":RES[x.r][0]})," contra "+x.op),el("p",{className:"soft",textContent:`${x.o}, ${x.c==="w"?"blancas":"negras"}, ${new Date(x.d).toLocaleDateString("es-ES",{day:"numeric",month:"short",year:Date.now()-x.d>2e10?"numeric":undefined})}`})),b);}
 function games(){
-  const G=$("gl"),L=S.g.filter(x=>x.m&&x.n>=2);G.textContent="";
+  const G=$("gl"),L=V().filter(x=>x.m&&x.n>=2);G.textContent="";
   for(const x of L.slice(0,shownG))G.append(fila(x));
   $("glMore").hidden=L.length<=shownG;
 }
@@ -460,13 +477,13 @@ function paint(B,b,flip,marks,tags,tapf){
 }
 $("r0").onclick=()=>view(0);$("r1").onclick=()=>view(R.k-1);$("r2").onclick=()=>view(R.k+1);$("r3").onclick=()=>view(R.u.length);
 $("rvKey").onclick=()=>{if(!R)return;const L=[...R.rv.k].map((c,i)=>"rnmx".includes(c)?i+1:0).filter(Boolean),n=L.find(j=>j>R.k)??L[0];if(n)view(n);else $("rvMsg").textContent="En esta partida no hay errores ni jugadas destacadas.";};
-$("rvBack").onclick=()=>{if(running)stop=true;R=null;$("rev").hidden=true;$("who").hidden=$("sac").hidden=$("jug").hidden=false;$("out").hidden=!S.g.length;games();pruebas();if(!S.g.length){scrollTo(0,backY);return;}trainer(!cur||cur.over);plan();scrollTo(0,backY);};
+$("rvBack").onclick=()=>{if(running)stop=true;R=null;$("rev").hidden=true;$("who").hidden=$("sac").hidden=$("jug").hidden=false;$("out").hidden=!S.g.length;games();pruebas();if(!S.g.length){scrollTo(0,backY);return;}if(dirty){dirty=false;render(true);}else{trainer(!cur||cur.over);plan();}scrollTo(0,backY);};
 $("glMore").onclick=()=>{shownG+=12;games();};
 /* ---- entrenamiento: repaso espaciado y meta diaria ---- */
 const GOAL=5,DAY=864e5,GAP=[1,3,7,21,60];
 const hoy=(o=0)=>{const d=new Date();d.setDate(d.getDate()+o);return[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");};
 const mix=a=>a.map(x=>[Math.random(),x]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-const due=()=>{const t=Date.now(),a=[],b=[];S.q.forEach((q,i)=>{const r=S.tr[q.u];if(!r)b.push(i);else if(r.t<=t)a.push(i);});return[...mix(b),...mix(a)];}; // se sacan por el final: primero lo que toca repasar
+const due=()=>{const t=Date.now(),a=[],b=[];Q().forEach((q,i)=>{const r=S.tr[q.u];if(!r)b.push(q);else if(r.t<=t)a.push(q);});return[...mix(b),...mix(a)];}; // se sacan por el final: primero lo que toca repasar
 function record(kind){ // "ok" a la primera, "pista" con ayuda, "mal"
   if(cur.rec)return;cur.rec=true;const r=S.tr[cur.q.u]||{b:0,t:0};
   if(kind==="ok"){r.t=Date.now()+GAP[Math.min(r.b,4)]*DAY-4*36e5;r.b++;}else{if(kind==="mal")r.b=0;r.t=Date.now()+DAY-4*36e5;}S.tr[cur.q.u]=r;sumaDia();save();goal();
@@ -477,38 +494,38 @@ function sumaDia(){
 function goal(){const n=S.day.d===hoy()?S.day.n:0,k=S.st.l===hoy()||S.st.l===hoy(-1)?S.st.n:0,G=$("goal");G.textContent="";for(let i=0;i<GOAL;i++)G.append(el("i",{className:i<n?"y":""}));
   G.append(el("span",{textContent:(n>=GOAL?"Meta de hoy hecha":`${n} de ${GOAL} hoy`)+(k?`, racha de ${k} ${k===1?"día":"días"}`:"")}));}
 function trainer(fresh){
-  goal();const t=todo().length,d=due().length,m=S.q.filter(q=>(S.tr[q.u]?.b||0)>=3).length;$("play").hidden=!S.q.length;
-  $("an").hidden=!t;$("an").className=S.q.length?"":"pri";$("an").textContent=`Analizar ${Math.min(3,t)===1?"1 partida":Math.min(3,t)+" partidas"} más`;
-  $("trInfo").textContent=S.q.length?`${d} ${d===1?"posición":"posiciones"} para hoy, ${m} dominadas de ${S.q.length}. Las que falles volverán mañana.`:t?"Analiza tus últimas derrotas aquí mismo y entrena con las jugadas que fallaste. Tarda alrededor de un minuto.":"No hay derrotas recientes que analizar.";
-  if(S.q.length&&fresh){deck=due();next();}
+  goal();const t=todo().length,d=due().length,m=Q().filter(q=>(S.tr[q.u]?.b||0)>=3).length;$("play").hidden=!Q().length;
+  $("an").hidden=!t;$("an").className=Q().length?"":"pri";$("an").textContent=`Analizar ${Math.min(3,t)===1?"1 partida":Math.min(3,t)+" partidas"} más`;
+  $("trInfo").textContent=Q().length?`${d} ${d===1?"posición":"posiciones"} para hoy, ${m} dominadas de ${Q().length}. Las que falles volverán mañana.`:t?"Analiza tus últimas derrotas aquí mismo y entrena con las jugadas que fallaste. Tarda alrededor de un minuto.":"No hay derrotas recientes que analizar.";
+  if(Q().length&&fresh){deck=due();next();}
 }
 /* ---- consejos y nivel ---- */
 function plan(){
-  const P=$("plan"),L=[],l=S.g.filter(x=>x.r<0);P.textContent="";
-  const by={};for(const x of S.g)if(x.o!=="Sin nombre")(by[x.c+x.o]??=[]).push(x);const bad=Object.values(by).filter(a=>a.length>=5).sort((a,b)=>score(a)-score(b))[0];
+  const P=$("plan"),L=[],l=V().filter(x=>x.r<0);P.textContent="";
+  const by={};for(const x of V())if(x.o!=="Sin nombre")(by[x.c+x.o]??=[]).push(x);const bad=Object.values(by).filter(a=>a.length>=5).sort((a,b)=>score(a)-score(b))[0];
   if(bad&&score(bad)<45){const u=bad.find(x=>x.l)?.l;L.push([`Repasa la ${bad[0].o} con ${bad[0].c==="w"?"blancas":"negras"}: solo sacas el ${score(bad)} % de los puntos en ${bad.length} partidas. `,u&&/^https:\/\/(www\.chess\.com|lichess\.org)\//.test(u)?el("a",{href:u,target:"_blank",rel:"noopener",textContent:"Ver la apertura"}):""]);}
   const t=l.filter(x=>x.e==="Se acabó el tiempo").length;if(l.length>=8&&t/l.length>=.3)L.push([`El ${Math.round(100*t/l.length)} % de tus derrotas son por tiempo. Prueba partidas con incremento, por ejemplo 10+5.`]);
-  if(S.q.length>=8){const f=[["la apertura (hasta la jugada 10)",0],["el medio juego (jugadas 11 a 30)",0],["el final (de la jugada 31 en adelante)",0]];for(const q of S.q)f[q.i<20?0:q.i<60?1:2][1]++;f.sort((a,b)=>b[1]-a[1]);L.push([`Donde más fallas es en ${f[0][0]}: ${Math.round(100*f[0][1]/S.q.length)} % de tus errores.`]);}
-  const s=c=>S.g.filter(x=>x.c===c),w=s("w"),b=s("b");if(w.length>=15&&b.length>=15&&Math.abs(score(w)-score(b))>=12){const k=score(w)>score(b);L.push([`Rindes peor con ${k?"negras":"blancas"}: ${k?score(b):score(w)} % frente a ${k?score(w):score(b)} %.`]);}
+  if(Q().length>=8){const f=[["la apertura (hasta la jugada 10)",0],["el medio juego (jugadas 11 a 30)",0],["el final (de la jugada 31 en adelante)",0]];for(const q of Q())f[q.i<20?0:q.i<60?1:2][1]++;f.sort((a,b)=>b[1]-a[1]);L.push([`Donde más fallas es en ${f[0][0]}: ${Math.round(100*f[0][1]/Q().length)} % de tus errores.`]);}
+  const s=c=>V().filter(x=>x.c===c),w=s("w"),b=s("b");if(w.length>=15&&b.length>=15&&Math.abs(score(w)-score(b))>=12){const k=score(w)>score(b);L.push([`Rindes peor con ${k?"negras":"blancas"}: ${k?score(b):score(w)} % frente a ${k?score(w):score(b)} %.`]);}
   if(L.length)P.append(el("ul",{},...L.map(x=>el("li",{},...x))));else P.append(el("p",{className:"soft",textContent:"Nada destaca todavía. Analiza algunas partidas para afinar."}));
 }
 const TC={bullet:"Bullet",blitz:"Blitz",rapid:"Rápidas",classical:"Clásicas",daily:"Por correspondencia",ultraBullet:"Ultrabullet"};
-function elo(){const E=$("elo");E.textContent="";const by={};for(const x of S.g)if(x.k&&x.tc)(by[x.tc]??=[]).push(x);const a=Object.entries(by).sort((x,y)=>y[1].length-x[1].length)[0];
+function elo(){const E=$("elo");E.textContent="";const by={};for(const x of V())if(x.k&&x.tc)(by[x.tc]??=[]).push(x);const a=Object.entries(by).sort((x,y)=>y[1].length-x[1].length)[0];
   if(!a||a[1].length<3){E.append(el("p",{className:"soft",textContent:"Hacen falta más partidas del mismo ritmo."}));return;}
   const v=a[1].map(x=>x.k).reverse(),lo=Math.min(...v),hi=Math.max(...v),d=v.at(-1)-v[0],N="http://www.w3.org/2000/svg",s=document.createElementNS(N,"svg"),p=document.createElementNS(N,"polyline");
   s.setAttribute("viewBox","0 0 100 40");s.setAttribute("preserveAspectRatio","none");s.setAttribute("role","img");s.setAttribute("aria-label",`Evolución de ${v[0]} a ${v.at(-1)}`);p.setAttribute("points",v.map((y,i)=>`${100*i/(v.length-1)},${38-36*(y-lo)/(hi-lo||1)}`).join(" "));s.append(p);
   E.append(el("p",{className:"sum",textContent:`${TC[a[0]]||a[0]}: ${v.at(-1)} (${d>=0?"+":""}${d})`}),el("p",{className:"soft",textContent:`En tus últimas ${v.length} partidas de este ritmo. Mínimo ${lo}, máximo ${hi}.`}),s);}
 /* ---- pantalla ---- */
 const score=a=>Math.round(100*a.reduce((s,x)=>s+(x.r+1)/2,0)/a.length);
-function openings(box,c){box.textContent="";const by={};for(const x of S.g)if(x.c===c)(by[x.o]??=[]).push(x);
+function openings(box,c){box.textContent="";const by={};for(const x of V())if(x.c===c)(by[x.o]??=[]).push(x);
   const L=Object.entries(by).sort((a,b)=>b[1].length-a[1].length).slice(0,7);if(!L.length)box.append(el("p",{className:"soft",textContent:"No hay partidas."}));
   for(const[n,a]of L){const w=a.filter(x=>x.r>0).length,l=a.filter(x=>x.r<0).length,bar=el("div",{className:"bar"},el("i",{className:"g",style:`width:${100*w/a.length}%`}),el("i",{style:`width:${100*(a.length-w-l)/a.length}%`}),el("i",{className:"p",style:`width:${100*l/a.length}%`}));
     box.append(el("div",{className:"op"},el("div",{className:"t"},el("span",{textContent:n}),el("span",{textContent:score(a)+" %"})),bar,el("p",{className:"soft",textContent:`${a.length} ${a.length===1?"partida":"partidas"}: ${w} ganadas, ${l} perdidas`})));}}
-function render(){
-  $("site").value=S.site;$("user").value=S.user;if(!S.g.length)return;$("out").hidden=false;
-  const w=S.g.filter(x=>x.r>0).length,l=S.g.filter(x=>x.r<0);
-  $("sum").textContent=`${w} ganadas, ${l.length} perdidas, ${S.g.length-w-l.length} tablas`;
-  $("sub").textContent=`Últimas ${S.g.length} partidas, hasta el ${new Date(S.g[0].d).toLocaleDateString("es-ES")}.`;
+function render(soft){
+  $("site").value=S.site;$("user").value=S.user;if(!S.g.length)return;$("out").hidden=false;filtro();
+  const w=V().filter(x=>x.r>0).length,l=V().filter(x=>x.r<0);
+  $("sum").textContent=`${w} ganadas, ${l.length} perdidas, ${V().length-w-l.length} tablas`;
+  $("sub").textContent=`Últimas ${V().length} partidas, hasta el ${new Date(V()[0].d).toLocaleDateString("es-ES")}.`;
   plan();elo();games();
   openings($("ow"),"w");openings($("ob"),"b");
   const h={};for(const x of l)h[x.e]=(h[x.e]||0)+1;const H=$("how");H.textContent="";
@@ -517,13 +534,13 @@ function render(){
   const F=$("fast");F.textContent="";const q=l.filter(x=>x.n>0&&x.n<=20&&x.e!=="Dejaste la partida").slice(0,6);
   for(const x of q)F.append(el("div",{className:"op"},el("div",{className:"t"},el("span",{textContent:x.o}),el("a",{className:"b",href:x.u,target:"_blank",rel:"noopener",textContent:`Ver, ${x.n} jugadas`}))));
   if(!q.length)F.append(el("p",{className:"soft",textContent:"Ninguna derrota en 20 jugadas o menos."}));
-  $("anSt").textContent="";trainer(true);
+  $("anSt").textContent="";trainer(!soft||!cur||cur.over);
 }
 const GL={K:"♚",Q:"♛",R:"♜",B:"♝",N:"♞",P:"♟"},PN={K:"rey",Q:"dama",R:"torre",B:"alfil",N:"caballo",P:"peón"};
 const alg=i=>"abcdefgh"[i%8]+(8-(i>>3));
 let deck=[],cur=null;
 function next(){
-  for(let tries=S.q.length;tries-->0;){if(!deck.length)deck=mix(S.q.map((_,i)=>i));const q=S.q[deck.pop()];
+  for(let tries=Q().length;tries-->0;){if(!deck.length)deck=mix(Q());const q=deck.pop();
     try{const b=position(q.m,q.i);if(b[sq(q.b.slice(0,2))]===".")continue;const san=q.m.split(" ")[q.i];cur={q,played:step(b,san,q.c==="w")[1].slice(0,4),b,best:best(b,q.b),san,sel:-1,over:false,miss:0};draw();$("msg").textContent=`Juegas con ${q.c==="w"?"blancas":"negras"}. ¿Qué harías aquí?`;$("link").href=q.u;$("show").hidden=$("hint").hidden=false;return;}catch(e){}}
   $("play").hidden=true;$("trInfo").textContent="No se han podido leer estas posiciones.";
 }
@@ -539,7 +556,7 @@ $("hint").onclick=()=>{cur.help=true;draw();$("msg").textContent=`Mueve la pieza
 $("an").onclick=analyse;
 $("show").onclick=()=>end("");$("nxt").onclick=next;
 $("who").onsubmit=e=>{e.preventDefault();const u=$("user").value.trim();if(!/^[\w-]{2,40}$/.test(u)){$("status").textContent="Escribe tu usuario, sin espacios.";return;}document.activeElement?.blur();load($("site").value,u);};
-sHead();render();pruebas();if(S.cg)jStart(S.cg);if(S.user&&(S.v!==3||Date.now()-S.at>12*36e5))load(S.site,S.user);
+sHead();render();pruebas();if(S.cg)jStart(S.cg);if(S.user){if(S.v!==4)load(S.site,S.user);else refresca(1);}
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
