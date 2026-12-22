@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Barça">
 <meta name="theme-color" content="#0b2a63">
-<meta name="version" content="2026-12-23.001913">
+<meta name="version" content="2026-12-23.002428">
 <title>Barça</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -104,7 +104,8 @@ async function load(){
     S.fx=S.fx.filter(m=>!S.rs.some(x=>x.id===m.id));
     for(const m of [...S.rs,...S.fx]){const p=S.pr[m.id];if(!p)continue;Object.assign(p,{n:cruce(m),d:m.d,h:m.h});if(m.done)p.r=[m.g,m.c];p.b??=robot(m);}
     for(const m of S.rs)for(const a of Object.values(S.am))if(a.p[m.id])a.p[m.id].r=[m.g,m.c];
-    if([f,r,t].every(ok))S.at=Date.now();else err="No se han podido actualizar todos los datos.";
+    if(!ok(r)&&await repuesto())err="ESPN no responde: resultado tomado de TheSportsDB.";
+    else if([f,r,t].every(ok))S.at=Date.now();else err="No se han podido actualizar todos los datos.";
   }catch(e){err="Los datos han llegado en un formato que no reconozco.";}
   save();render();
 }
@@ -171,13 +172,23 @@ const cruce=m=>m.h?`Barça – ${m.o}`:`${m.o} – Barça`;
 const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 function examen(m){const d=new Date(m.d),a=S.ex[key(d)],n=new Date(d);n.setDate(n.getDate()+1);const b=S.ex[key(n)];return a?`Ese día tienes: ${a}.`:b?`Al día siguiente tienes: ${b}.`:"";}
 const prox=()=>S.fx.filter(m=>Date.parse(m.d)>Date.now()-150*6e4||(live?.id===m.id&&live.s==="in"));
+function cierra(m,g,k,pen,w){ // partido acabado: pasa a resultados y reparte puntos
+  S.fx=S.fx.filter(x=>x.id!==m.id);if(!S.rs.some(x=>x.id===m.id))S.rs.unshift({...m,g,c:k,done:true,pen,w});
+  for(const p of[S.pr[m.id],...Object.values(S.am).map(x=>x.p[m.id])])if(p)p.r=[g,k];save();render();}
+// fuente de repuesto por si ESPN falla: TheSportsDB (clave pública gratuita)
+const SDB="https://www.thesportsdb.com/api/v1/json/123/",SID="133739";
+function lee(e){const h=String(e.idHomeTeam)===SID,n=x=>x==null||x===""?NaN:Number(x),g=n(h?e.intHomeScore:e.intAwayScore),k=n(h?e.intAwayScore:e.intHomeScore),t=Date.parse((e.strTimestamp||e.dateEvent+"T20:00:00").replace(/Z?$/,"Z"));
+  if(!Number.isFinite(g)||!Number.isFinite(k))return null;const m=S.fx.find(x=>x.h===h&&Math.abs(Date.parse(x.d)-t)<864e5&&Date.parse(x.d)<Date.now());return m?{m,g,k,fin:/^(FT|AET|PEN|AP|Match Finished)$/i.test(e.strStatus||""),pen:/^(PEN|AP)$/i.test(e.strStatus||""),t:e.strProgress?e.strProgress+"'":""}:null;}
+async function repuesto(){
+  try{const L=((await get(SDB+"livescore.php?s=Soccer")).livescore||[]).filter(e=>[e.idHomeTeam,e.idAwayTeam].some(i=>String(i)===SID)),x=L.length&&lee(L[0]);if(x&&!x.fin){live={id:x.m.id,g:x.g,c:x.k,s:"in",t:x.t};tick();return true;}}catch(e){}
+  try{const e=((await get(SDB+"eventslast.php?id="+SID)).results||[])[0],x=e&&lee(e);if(x&&x.fin){cierra(x.m,x.g,x.k,x.pen,false);return true;}}catch(e){}
+  return false;}
 // marcador en directo, cada minuto mientras se juega
 async function vivo(){
   const m=prox()[0];if(!m||document.hidden||Date.parse(m.d)>Date.now())return;
   try{const c=(await get(API+"site/v2/sports/soccer/all/summary?event="+m.id)).header.competitions[0],a=c.competitors.find(x=>String(x.id)===ID),b=c.competitors.find(x=>x!==a),g=Number(a.score),k=Number(b.score);
     if(!Number.isFinite(g)||!Number.isFinite(k))return;const t=c.status.type;live={id:m.id,g,c:k,s:t.state,t:c.status.displayClock||t.shortDetail||""};
-    if(t.completed){S.fx=S.fx.filter(x=>x.id!==m.id);if(!S.rs.some(x=>x.id===m.id))S.rs.unshift({...m,g,c:k,done:true,pen:/PEN/.test(t.name||""),w:a.winner===true});
-      for(const p of[S.pr[m.id],...Object.values(S.am).map(x=>x.p[m.id])])if(p)p.r=[g,k];save();render();}else tick();}catch(e){}
+    if(t.completed)cierra(m,g,k,/PEN/.test(t.name||""),a.winner===true);else tick();}catch(e){await repuesto();}
 }
 let shown="";
 function tick(){
