@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Ajedrez">
 <meta name="theme-color" content="#f3f1ea" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#181a17" media="(prefers-color-scheme: dark)">
-<meta name="version" content="2026-12-23.001913">
+<meta name="version" content="2026-12-23.011118">
 <title>Mi ajedrez</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -38,6 +38,11 @@ button.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-we
 .board .sel{box-shadow:inset 0 0 0 4px #e0a100}.board .best{box-shadow:inset 0 0 0 5px #14753f}.board .bad{box-shadow:inset 0 0 0 5px #b3261e}
 .board button:focus-visible{outline:3px solid #0a62c4;outline-offset:-3px}
 #msg{margin-top:12px;min-height:46px}
+.board,.board button{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none}
+.board[data-c="w"] .w,.board[data-c="b"] .k{touch-action:none!important;cursor:grab!important}
+.board .src{color:transparent!important;-webkit-text-stroke-color:transparent!important}.board .sobre{box-shadow:inset 0 0 0 4px #e0a100!important}
+#gh{position:fixed;left:0;top:0;z-index:8;pointer-events:none;display:flex;align-items:center;justify-content:center;font-family:"Apple Symbols","Segoe UI Symbol","Noto Sans Symbols2",sans-serif;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+#gh.w{color:#fff;-webkit-text-stroke:1.4px #222;paint-order:stroke fill}#gh.k{color:#1b1b1b}
 .board button{position:relative}.board .co{position:absolute;font:600 10px/1 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-text-stroke:0;pointer-events:none}.board .num{left:3px;top:3px}.board .let{right:3px;bottom:3px}.board .l .co{color:#4c6b53}.board .d .co{color:#fff}
 .board .last{box-shadow:inset 0 0 0 40px rgba(240,200,60,.45)}
 .bd{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 4px;border-radius:11px;color:#fff;font:700 13px/1 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-text-stroke:0}
@@ -304,7 +309,7 @@ function canGo(b,f,t){ // jugada posible, sin contar enroques ni capturas al pas
   return reach(b,f,t);}
 function mated(b,w){if(!check(b,w))return false;for(let f=0;f<64;f++)if(b[f]!=="."&&isW(b[f])===w)for(let t=0;t<64;t++)if(canGo(b,f,t)){const c=[...b];c[t]=c[f];c[f]=".";if(!check(c,w))return false;}return true;}
 const TH=[[/^mateIn(\d)/,m=>`acaba en mate en ${m[1]}`],[/^fork$/,()=>"prepara un ataque doble"],[/^attraction$/,()=>"atrae una pieza a una casilla mala"],[/^deflection$/,()=>"desvía a un defensor"],[/^discoveredAttack$/,()=>"abre un ataque a la descubierta"],[/^pin$/,()=>"aprovecha una clavada"],[/^skewer$/,()=>"ensarta dos piezas"],[/^clearance$/,()=>"despeja el camino a otra pieza"],[/^interference$/,()=>"corta la defensa"],[/^capturingDefender$/,()=>"elimina al defensor"],[/^promotion$/,()=>"consigue coronar"],[/^kingsideAttack$/,()=>"rompe el enroque"]];
-const INFO={s:"Posiciones de partidas reales en las que entregar material gana. Mueve tú; el rival contesta solo.",g:"El clásico alfil por el peón de h7 (o h2 con negras): sacas al rey de su enroque y entran la dama y el caballo.",m:"Sacrificas un peón con f3 para desarrollarte rápido y atacar f7. Objetivamente las blancas quedan algo peor, así que va mejor en partidas rápidas."};
+const INFO={s:"Posiciones de partidas reales en las que entregar material gana. Arrastra la pieza, o tócala y luego toca la casilla; el rival contesta solo.",g:"El clásico alfil por el peón de h7 (o h2 con negras): sacas al rey de su enroque y entran la dama y el caballo.",m:"Sacrificas un peón con f3 para desarrollarte rápido y atacar f7. Objetivamente las blancas quedan algo peor, así que va mejor en partidas rápidas."};
 var EJERCICIOS=window.EJERCICIOS||[],LECCIONES=window.LECCIONES||[];
 let sk="s",X=null,sTimer=0;
 const nivel=r=>r<1200?0:r<1600?1:2;
@@ -328,7 +333,7 @@ function sNext(){
   $("sH").textContent=(x.n?x.n+". ":"")+(X.w?"Juegas con blancas.":"Juegas con negras.");$("sM").textContent=x.t0||"Encuentra el sacrificio.";sDraw();
 }
 function sDraw(bad){const m={};if(X.lu){m[sq(X.lu)]="last";m[sq(X.lu.slice(2))]="last";}for(const i of bad||[])m[i]="bad";if(X.sel>=0)m[X.sel]="sel";if(X.help&&!X.over)m[sq(X.s[X.i])]="hint";
-  paint($("sb"),X.b,!X.w,m,{},sTap);}
+  paint($("sb"),X.b,!X.w,m,{},sTap,X.over?"":X.w?"w":"b");}
 function sDone(ok){ // solo cuenta la primera vez que se resuelve o se rinde
   if(X.rec)return;X.rec=true;const x=S.sx;x.n++;if(ok){x.ok++;x.k++;}else x.k=0;if(ok||X.i>=X.s.length)x.d[X.x.id]=1;sumaDia();save();goal();sHead();}
 function why(){
@@ -394,7 +399,7 @@ function finJ(){ // ¿ha acabado? devuelve [texto, resultado para ti]
   return null;
 }
 const turno=()=>(J.u.length%2===0?"w":"b")===J.c;
-function jDraw(){const m={},l=J.u.at(-1);if(l)m[sq(l)]=m[sq(l.slice(2,4))]="last";if(J.sel>=0){m[J.sel]="sel";for(const x of J.L||[])if(sq(x)===J.sel)m[sq(x.slice(2,4))]="can";}paint($("jb"),J.P.at(-1),J.c==="b",m,{},jTap);
+function jDraw(){const m={},l=J.u.at(-1);if(l)m[sq(l)]=m[sq(l.slice(2,4))]="last";if(J.sel>=0){m[J.sel]="sel";for(const x of J.L||[])if(sq(x)===J.sel)m[sq(x.slice(2,4))]="can";}paint($("jb"),J.P.at(-1),J.c==="b",m,{},jTap,J.end||!turno()?"":J.c);
   $("jH").textContent=`${LV[J.lv][0]}. Juegas con ${J.c==="w"?"blancas":"negras"}.`;$("jU").disabled=J.think||!!J.end||(turno()?J.u.length<J.base+(J.c==="w"&&!J.base?2:3):J.u.length<=J.base);$("jE").textContent=J.end?"Analizar la partida":"Terminar y analizar";$("jE").disabled=J.think||J.u.length<4;}
 const jSay=t=>{$("jM").textContent=t;};
 function guardaJ(){S.cg=J&&!J.end?{u:J.u,c:J.c,lv:J.lv,tip:J.tip,base:J.base}:null;save();}
@@ -484,8 +489,30 @@ function view(k){
   const L=$("rvM"),bs=L.querySelectorAll("button");bs.forEach((b,j)=>b.setAttribute("aria-current",j===i));if(k)L.scrollTop=bs[i].offsetTop-110;else L.scrollTop=0;
   $("r0").disabled=$("r1").disabled=k===0;$("r2").disabled=$("r3").disabled=k===N;
 }
-// dibuja un tablero con coordenadas; marks={casilla:clase}, tags={casilla:tipo de jugada}
-function paint(B,b,flip,marks,tags,tapf){
+// arrastrar piezas con el dedo o el ratón; tocar pieza y casilla sigue funcionando
+function arrastra(B){
+  let a=null,g=null,so=null;
+  const cas=e=>{const r=B.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*8),y=Math.floor((e.clientY-r.top)/r.height*8);if(x<0||x>7||y<0||y>7)return-1;return B._flip?63-(y*8+x):y*8+x;};
+  const bt=i=>B.children[B._flip?63-i:i],fin=()=>{g?.remove();so?.classList.remove("sobre");if(a?.on)bt(a.i)?.classList.remove("src");a=g=so=null;};
+  B.addEventListener("pointerdown",e=>{if(a||!e.isPrimary||e.button>0||!B.dataset.c)return;const i=cas(e);if(i<0||!bt(i).classList.contains(B.dataset.c==="w"?"w":"k"))return;a={i,id:e.pointerId,x:e.clientX,y:e.clientY,on:false};});
+  B.addEventListener("pointermove",e=>{
+    if(!a||e.pointerId!==a.id)return;
+    if(!a.on){if(Math.hypot(e.clientX-a.x,e.clientY-a.y)<7)return;
+      const o=bt(a.i),t=o.firstChild?.nodeType===3?o.firstChild.data:"",cl=o.classList.contains("w")?"w":"k",r=o.getBoundingClientRect();
+      try{B.setPointerCapture(a.id);}catch(x){}
+      if(!o.classList.contains("sel"))B._tap(a.i);if(!bt(a.i).classList.contains("sel")){a=null;return;}
+      a.on=true;g=el("div",{id:"gh",className:cl,textContent:t});const k=e.pointerType==="mouse"?1.15:1.6;a.s=r.width*k;g.style.width=g.style.height=a.s+"px";g.style.fontSize=a.s*.8+"px";document.body.append(g);}
+    bt(a.i).classList.add("src");g.style.transform=`translate(${e.clientX-a.s/2}px,${e.clientY-a.s/2}px)`;
+    const i=cas(e),n=i>=0&&i!==a.i?bt(i):null;if(n!==so){so?.classList.remove("sobre");n?.classList.add("sobre");so=n;}
+  });
+  B.addEventListener("pointerup",e=>{if(!a||e.pointerId!==a.id)return;const on=a.on,de=a.i,i=cas(e);fin();if(!on||i<0||i===de)return;
+    if(bt(i).classList.contains(B.dataset.c==="w"?"w":"k"))return; // soltada sobre una pieza propia: no hace nada
+    B._tap(i);});
+  B.addEventListener("pointercancel",e=>{if(a&&e.pointerId===a.id)fin();});
+}
+// dibuja un tablero con coordenadas; marks={casilla:clase}, tags={casilla:tipo de jugada}; mueve="w"|"b" si se puede mover
+function paint(B,b,flip,marks,tags,tapf,mueve){
+  B._tap=tapf;B._flip=flip;B.dataset.c=mueve||"";if(tapf&&!B._dr){B._dr=true;arrastra(B);}
   B.textContent="";const o=[...Array(64).keys()];if(flip)o.reverse();
   o.forEach((i,n)=>{const p=b[i],x=el("button",{type:"button",className:((i%8+(i>>3))%2?"d":"l")+(p==="."?"":isW(p)?" w":" k")+(marks[i]?" "+marks[i]:""),textContent:p==="."?"":GL[p.toUpperCase()]+"\uFE0E"});
     if(n%8===0)x.append(el("span",{className:"co num",textContent:8-(i>>3)}));if(n>=56)x.append(el("span",{className:"co let",textContent:"abcdefgh"[i%8]}));if(tags[i])x.append(badge(tags[i]));
@@ -513,7 +540,7 @@ function goal(){const n=S.day.d===hoy()?S.day.n:0,k=S.st.l===hoy()||S.st.l===hoy
 function trainer(fresh){
   goal();const t=todo().length,d=due().length,m=Q().filter(q=>(S.tr[q.u]?.b||0)>=3).length;$("play").hidden=!Q().length;
   $("an").hidden=!t;$("an").className=Q().length?"":"pri";$("an").textContent=`Analizar ${Math.min(3,t)===1?"1 partida":Math.min(3,t)+" partidas"} más`;
-  $("trInfo").textContent=Q().length?`${d} ${d===1?"posición":"posiciones"} para hoy, ${m} dominadas de ${Q().length}. Las que falles volverán mañana.`:t?"Analiza tus últimas derrotas aquí mismo y entrena con las jugadas que fallaste. Tarda alrededor de un minuto.":"No hay derrotas recientes que analizar.";
+  $("trInfo").textContent=Q().length?`${d} ${d===1?"posición":"posiciones"} para hoy, ${m} dominadas de ${Q().length}. Las que falles volverán mañana. Arrastra la pieza, o tócala y luego toca la casilla.`:t?"Analiza tus últimas derrotas aquí mismo y entrena con las jugadas que fallaste. Tarda alrededor de un minuto.":"No hay derrotas recientes que analizar.";
   if(Q().length&&fresh){deck=due();next();}
 }
 /* ---- consejos y nivel ---- */
@@ -563,7 +590,7 @@ function next(){
 }
 function draw(bad){const bf=sq(cur.best),bt=sq(cur.best.slice(2)),m={};
   for(const i of bad||[])m[i]="bad";if(cur.help&&!cur.over)m[bf]="hint";if(cur.sel>=0)m[cur.sel]="sel";if(cur.over)m[bf]=m[bt]="best";
-  paint($("board"),cur.b,cur.q.c==="b",m,{},tap);}
+  paint($("board"),cur.b,cur.q.c==="b",m,{},tap,cur.over?"":cur.q.c);}
 function end(t,bad){record("mal");cur.over=true;cur.sel=-1;draw(bad);$("show").hidden=$("hint").hidden=true;$("msg").textContent=`${t} La mejor era ${cur.best.slice(0,2)} → ${cur.best.slice(2)}. ${esSac()} En la partida jugaste ${cur.san}.`;}
 const esSac=()=>esSacr(cur.b,cur.q.b)?" Era un sacrificio de los buenos.":"";
 function tap(i){if(cur.over)return;const p=cur.b[i],mine=p!=="."&&isW(p)===(cur.q.c==="w");if(mine){cur.sel=cur.sel===i?-1:i;draw();$("msg").textContent=cur.sel<0?"Toca una pieza.":`Has elegido ${PN[p.toUpperCase()]} de ${alg(i)}. Toca la casilla de destino.`;return;}if(cur.sel<0)return;
